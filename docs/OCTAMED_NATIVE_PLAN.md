@@ -178,3 +178,31 @@ Before implementing this seam, inspect all consumers of `currentPattern` and the
 - [ ] Design and prototype a guarded step-source seam.
 - [ ] Build the untouched original target and measure memory/timing headroom.
 
+## Playback-source read audit
+
+A line-by-line audit of `currentPattern` references inside `core/source/mtSequencer.cpp` found the following groups:
+
+- **Audio step read:** `play_microStep()` takes its row directly from `currentPattern->track[row]`.
+- **Playback length and position:** `switchRowStep()` reads track 0 length; `reset_actual_pos()` reads each row's length; playback status/position helpers also derive their bounds from the active pattern.
+- **Stock song/performance management:** `playSongFromPosition()`, `switchRamPatternsNow()` and `switchPerformanceTrackNow()` save/load or swap the stock pattern buffers.
+- **Recording and MIDI start:** recording destination calculations, live note recording/editing handlers and MIDI-start handling access the stock active pattern.
+- **Persistence/copy:** `copyCurrentPatternToBuff()` explicitly copies `currentPattern`; file-save code also obtains that pointer through `getPatternToSaveToFile()`.
+
+This confirms the seam cannot be limited to replacing the one step pointer in `play_microStep()`. Pattern length, reset/position, end-of-pattern and clock-start behavior must all agree on the selected playback source, while recording, editing, stock song management, copy and save must remain bound to the stock pattern.
+
+### Refined integration boundary
+
+The candidate design is a **read-only playback source accessor** used only by the sequencer's playback path, with the stock `currentPattern` remaining the sole pattern for the UI, recording, editing and persistence paths. The accessor would resolve either the normal active pattern or an OctaMED translated runtime pattern based on an explicit playback-owner state.
+
+The custom-mode lifecycle must be explicit rather than piggybacking blindly on `playPattern()`:
+
+- Enter only when the stock sequencer is stopped and no recording, selection, performance or song transition is active.
+- Stop/release all open sample notes before changing playback ownership.
+- Initialize/reset the shared sequencer timing state in a controlled method.
+- Use the same `tick()` and `tick_uStep()` clock path.
+- Route note-on/off through existing sample-player dispatch.
+- On exit, stop custom playback and restore stock playback ownership without loading, saving or swapping a pattern as a side effect.
+- Disable stock recording, pattern editing, song/performance switching and file-save actions while the custom mode owns the sequencer.
+
+This remains a design specification, not implemented code. The next code change should be a small sequencer API and compile-time-safe accessors, after the remaining helpers used by the audio path have been traced. Do not add the UI or song file format until the source-selection lifecycle can be tested independently.
+

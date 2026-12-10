@@ -138,3 +138,43 @@ The one-to-one count of eight sample tracks and eight audio voices is encouragin
 ## Immediate next engineering task
 
 Trace the current pattern step representation and the exact function chain from a sequencer step to sample voice triggering. Then build a tiny proof-of-concept dispatch path for one note before adding the eight-channel data model or UI.
+
+## Sequencer ownership and scheduling trace (continued)
+
+The follow-up source trace establishes these additional constraints:
+
+- The audio callback in `TrackerImpl::updateAudioBuffers` calls `sequencer.tick(updateIntervalSeconds)` before `engine.update()` and `engine.updateAudioBuffers()`. This confirms that the stock sequencer clock is already driven from the audio-buffer callback.
+- `Sequencer::play(uint8_t fromPos)` resets open notes and FX, resets positions/chance state, sets the shared player state to playing, and initializes all sixteen track runtime positions. It is not a neutral “start custom pattern” call.
+- `Sequencer::stop(StopContext)` stops all open notes and FX, resets shared player/track state and sends MIDI stop. In some paths it schedules a workspace-pattern reload after the audio callback.
+- `Sequencer::update()` calls both `reloadPatternAfterStop()` and `updatePatternManagment()`. The reload path loads the currently selected workspace pattern and swaps RAM pattern buffers.
+- `playSongFromPosition()` saves the current workspace pattern and may load another pattern before playback. `cFileManager::saveWorkspacePatternNow()` obtains its data through `getPatternToSaveToFile()`, which returns `currentPattern`.
+- The audio callback's `play_microStep()` reads from `currentPattern` directly. The public `currentPattern` pointer is therefore shared by audio playback, UI editing, and file-save code.
+
+### Architecture decision: do not swap the public pattern pointer
+
+A temporary assignment of `sequencer.currentPattern` to an OctaMED-owned pattern is rejected as the first implementation strategy. Although the audio callback would read the translated steps, existing save, pattern-management, stop/reload and UI paths also use that same pointer. A pointer swap would create a realistic risk of saving experimental data as an ordinary Tracker pattern or reloading stock workspace data into the wrong active context.
+
+A third static `strPattern` buffer alone does not solve this ownership problem. Nor is calling `playPattern()` safe as a generic start operation, because it changes shared player state and assumes the stock pattern-management lifecycle.
+
+### Preferred next design to prototype
+
+Keep OctaMED song data in its own fixed-capacity model and introduce a narrow, explicit playback-source integration at the sequencer's step-read boundary. The integration must:
+
+1. Be selected only while the dedicated mode owns playback.
+2. Supply translated step data to the existing step-dispatch logic without changing the stock `currentPattern` pointer.
+3. Keep the stock pattern editor, workspace save/load and song-mode operations from editing or serializing OctaMED data.
+4. Define a controlled start/stop/reset lifecycle and guarantee all open sample notes are released when leaving the mode.
+5. Preserve the existing clock and native sample-player dispatch; no second clock or direct voice bypass.
+
+Before implementing this seam, inspect all consumers of `currentPattern` and the complete step-dispatch state machine, then isolate the smallest change that lets the audio callback read from a selected source while every non-audio stock path continues to use the ordinary pattern. The exact event and note-length semantics must be tested; the source switch must not be treated as proof of independent overlapping channel playback.
+
+## Updated Phase 0 findings
+
+- [x] Locate the audio-buffer callback that advances the sequencer clock.
+- [x] Confirm that play/stop and workspace reload manipulate shared sequencer/player state.
+- [x] Confirm that the public active-pattern pointer is also used by stock save and UI paths.
+- [x] Reject an unguarded active-pattern pointer swap as unsafe.
+- [ ] Trace every `currentPattern` consumer relevant to playback, UI and persistence.
+- [ ] Design and prototype a guarded step-source seam.
+- [ ] Build the untouched original target and measure memory/timing headroom.
+

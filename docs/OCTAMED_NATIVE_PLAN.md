@@ -1,0 +1,112 @@
+# OctaMED-Native Tracker: Engineering Plan
+
+## Objective
+
+Develop a native OctaMED-inspired music workflow for the **original Polyend Tracker (MK66)** as a dedicated fork of Tracker CE. The target is a practical, playable tracker experience on the existing hardware—not an Amiga emulator and not a port of the original OctaMED executable.
+
+This document is an engineering plan, not a claim that any feature has already been implemented or tested on hardware.
+
+## Verified platform facts
+
+The current Tracker CE source establishes the following:
+
+- The original Tracker target is the NXP Kinetis MK66, Cortex-M4 at 180 MHz.
+- The sequencer defines eight sample tracks and eight MIDI tracks; its playback engine currently declares eight audio voices.
+- The original platform is mono at the sample-channel abstraction level (`SAMPLE_CHANNELS = 1`).
+- The original platform reserves 11.25 MB of external sample memory.
+- The sequencer already supports note values, note-off variants, velocity, pattern lengths up to 128 steps, tempo, and two step-effect slots.
+- Existing step effects include operations such as volume, glide, gate length, arpeggio, sample slice, reverse playback, filters, panning, delay/reverb sends, bit depth, tuning and granular length.
+- The pattern editor is an established module with its own display controls and input handling.
+- Tracker CE explicitly treats RAM, flash and control combinations as constrained shared resources, and recommends dedicated forks for radical workflow changes.
+
+These facts make a native implementation plausible, but they do not prove the available headroom for a particular feature. Memory and timing budgets must be measured in actual builds.
+
+## Core architectural decision
+
+**Reuse the existing sample playback engine and sequencer wherever possible.** Do not introduce a second audio engine for the first milestone.
+
+The new workflow should initially be a separate interface/module that translates its song and pattern data into existing Tracker playback operations. This keeps the first playable version small and gives us a route to compare behavior against the stock firmware.
+
+Do not change the existing project-file structures or their version numbers in the first milestone. Keep experimental song data in a separate, explicitly versioned file format until save/load behavior and memory costs are proven.
+
+## First playable milestone
+
+Build a minimal eight-channel sample tracker with:
+
+1. A dedicated song/pattern screen.
+2. Eight visible sample channels.
+3. A compact note-entry grid with note, sample/instrument and volume.
+4. Pattern length and tempo controls.
+5. Per-channel mute.
+6. Pattern chaining into a basic song sequence.
+7. Playback driven by the existing Tracker sequencer/audio engine.
+8. Save/load of the new song format without modifying existing Tracker project files.
+
+The first milestone deliberately excludes stereo mixing, a full Amiga compatibility layer, arbitrary external effects, and a wholesale replacement of the existing Tracker interface.
+
+## Implementation phases
+
+### Phase 0 — Baseline and constraints
+- Record the exact base commit and target configuration.
+- Identify the existing pattern/step data structures and playback entry points.
+- Build the untouched original target and preserve its map/build output.
+- Measure static RAM, external RAM use, flash use and audio timing headroom.
+- Document the controls available on the original hardware.
+
+**Exit condition:** a reproducible baseline build and a verified map of the existing note-to-audio path.
+
+### Phase 1 — Data model and playback proof
+- Define a compact, fixed-capacity song model for eight channels.
+- Use fixed-size storage and bounded operations; avoid heap allocation in the audio callback.
+- Define explicit limits for patterns, rows, sample references and song order.
+- Implement a conversion/dispatch layer that schedules notes through the existing sequencer and sample playback facilities.
+- Test note-on, note-off, sample selection, volume, pattern end and mute.
+
+**Exit condition:** a minimal test song plays reliably without disturbing ordinary Tracker playback.
+
+### Phase 2 — User interface
+- Add a separate module and screen.
+- Implement row/channel navigation and note entry using the original Tracker's controls.
+- Add pattern selection, song order, tempo and mute.
+- Keep drawing bounded and avoid expensive redraws during playback.
+
+**Exit condition:** a user can create and play a short eight-channel song on hardware.
+
+### Phase 3 — Musical workflow
+- Add copy/paste, pattern duplication, song order editing and useful keyboard/pad shortcuts.
+- Add supported per-step effects incrementally, mapping to native effects when behavior is sufficiently close.
+- Add sample start/length and loop controls only after confirming the underlying player supports the required semantics.
+
+**Exit condition:** the basic workflow is practical for making complete short arrangements.
+
+### Phase 4 — Import/export and compatibility
+- Define a documented interchange format.
+- Investigate 8SVX and MED import using lawful, independently implemented parsers and test fixtures.
+- Do not distribute the original OctaMED executable, proprietary ROMs, or copyrighted sample collections.
+- Treat exact MED compatibility as a separate, evidence-based project; do not claim compatibility until tested against real files.
+
+**Exit condition:** validated import/export for a clearly stated subset of formats.
+
+## Engineering rules
+
+- Original Tracker (MK66) is the primary target. Plus/Mini compatibility is secondary and must not be assumed.
+- No dynamic allocation in time-critical audio paths.
+- No unbounded loops in audio callbacks or interrupt-context code.
+- Keep experimental data separate from existing project serialization until migration is designed and tested.
+- Preserve existing firmware behavior outside the new module.
+- Add one coherent feature per commit.
+- Run the original-target build after every meaningful code change.
+- Report build success, hardware test status and remaining risks separately. Never describe an unbuilt change as tested.
+
+## Risks to resolve early
+
+1. **Audio scheduling:** determine the safest existing API for scheduling note events without fighting the stock sequencer.
+2. **Voice allocation:** the engine has eight audio voices, so the eight sample channels must be mapped carefully; overlapping notes and release tails need explicit policy.
+3. **Memory:** measure the actual MK66 build map and external-memory allocator before choosing song/pattern capacities.
+4. **UI controls:** the original hardware's limited controls make a dedicated workflow possible, but navigation must be designed around real button/encoder behavior.
+5. **Persistence:** existing project formats are versioned and widely used. Experimental song data must not corrupt or silently rewrite ordinary projects.
+6. **Format rights and compatibility:** implement formats independently and document exactly which features are supported.
+
+## Immediate next engineering task
+
+Trace the current pattern step representation and the exact function chain from a sequencer step to sample voice triggering. Then build a tiny proof-of-concept dispatch path for one note before adding the eight-channel data model or UI.

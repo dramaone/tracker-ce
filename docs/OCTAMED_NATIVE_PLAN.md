@@ -107,6 +107,34 @@ The first milestone deliberately excludes stereo mixing, a full Amiga compatibil
 5. **Persistence:** existing project formats are versioned and widely used. Experimental song data must not corrupt or silently rewrite ordinary projects.
 6. **Format rights and compatibility:** implement formats independently and document exactly which features are supported.
 
+
+## Verified source trace (Phase 0 investigation)
+
+The source inspection has now identified the existing note-dispatch route:
+
+- A stored pattern step is `Sequencer::strPattern::strTrack::strStep`. Its fields are `note`, `instrument`, two FX slots, `volume` and `micromove`.
+- The sequencer copies step data into its runtime send-step representation before dispatch.
+- `Sequencer::sendNoteOn(uint8_t track, strPlayer::strPlayerTrack::strSendStep* step)` is the existing dispatch point.
+- For a sample instrument on a sample track, it calls `instrumentPlayer[track].noteOn(instrument, note, volume, fx1 type/value, fx2 type/value)`.
+- The corresponding sample-track note-off path calls `instrumentPlayer[track].noteOff(...)`.
+- `playerEngine::noteOn` is implemented in `core/AudioEngine/mtAudioNoteOnHandle.cpp`; it initializes the existing instrument playback/envelope path. This is the playback route to reuse, not duplicate.
+- The UI framework registers modules in `Interface::modules`. A module is activated through `Interface::activateModule`, which initializes its display controls and calls `start(options)`; deactivation calls `stop()`. The existing pattern editor derives from `ModuleBase` and implements `update`, `start`, and `stop`.
+
+### Consequence for the prototype
+
+The safest first prototype is not to call a low-level voice object directly. It should feed a bounded event into the existing sequencer/sample-player path, preserving instrument setup and note-off behavior. The remaining design question is how to schedule those events without competing with the stock sequencer's ownership of `instrumentPlayer[0..7]` and its per-track runtime state.
+
+The one-to-one count of eight sample tracks and eight audio voices is encouraging, but it does **not** prove that eight independent OctaMED channels can overlap arbitrarily: voice stealing, note release, sample streaming and the existing sequencer's track state still need to be tested.
+
+## Phase 0 status
+
+- [x] Confirm the pattern step representation.
+- [x] Identify the existing sample note-on and note-off dispatch functions.
+- [x] Confirm the UI module lifecycle entry points.
+- [ ] Record a reproducible untouched original-target build and map file.
+- [ ] Measure RAM/flash use and audio timing headroom.
+- [ ] Decide and prototype event scheduling without taking unsafe ownership of the stock sequencer's runtime state.
+
 ## Immediate next engineering task
 
 Trace the current pattern step representation and the exact function chain from a sequencer step to sample voice triggering. Then build a tiny proof-of-concept dispatch path for one note before adding the eight-channel data model or UI.

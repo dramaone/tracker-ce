@@ -254,3 +254,21 @@ A second code pass adds explicit lifecycle operations around the source seam:
 
 This makes the seam more self-contained, but it is still only a source-selection/lifecycle scaffold. It has not been compiled. Remaining work includes reviewing every public route that can mutate sequencer ownership, verifying stop behavior from all call contexts, auditing all real-time source reads, and adding a translated test pattern before a hardware test.
 
+### Follow-up audit: alternate-owner isolation
+
+A further pass over the public sequencer entry points added protection for the remaining stock operations that could interfere with an alternate playback owner:
+
+- Pattern looping and song continuation are blocked while the override is active.
+- Recording cannot be re-enabled through the separate `recEnable(true)` path.
+- Grid/MIDI note handlers return without editing or recording into the stock workspace pattern while the override owns playback.
+- MIDI song-position changes are ignored while the alternate source is active.
+- Direct next-pattern loading and RAM pattern swaps are blocked.
+- Registration cannot replace the source while it is already active.
+- Stock global-step, pattern-end and song-end callbacks are saved and suspended on activation, then restored when playback stops or the override is deactivated/cleared.
+
+The playback-specific length query now reports the override length while active; stock pattern editing and persistence accessors remain bound to `currentPattern`.
+
+### Important remaining validation
+
+The source has been reviewed through the visible sequencer entry points, but this is not a formal whole-program proof. The code still needs a full original-target compile and static inspection for section placement, memory use, and any external caller that bypasses the guarded sequencer API. The alternate-source API currently accepts a caller-owned full `strPattern`; no fixed-capacity OctaMED model or translator has been added. No build or device test has been run.
+

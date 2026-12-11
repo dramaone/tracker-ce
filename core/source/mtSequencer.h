@@ -690,6 +690,39 @@ class Sequencer
         return true;
     }
 
+    bool isPlaybackPatternOverrideActive() const
+    {
+        return playbackPatternOverrideActive && playbackPatternOverride != nullptr;
+    }
+
+    bool startPlaybackPatternOverride(uint8_t fromPos = 0)
+    {
+        if (!isPlaybackPatternOverrideActive() || player.isPlay || !player.isStop ||
+            player.isREC || player.songMode || player.selectionMode ||
+            player.performanceMode || player.reloadPatternAfterStop ||
+            player.sequencialSwitch_isArmed || player.sequencialSwitch_loaded)
+        {
+            return false;
+        }
+
+        play(fromPos);
+        return true;
+    }
+
+    bool stopPlaybackPatternOverride()
+    {
+        if (!isPlaybackPatternOverrideActive() || !player.isPlay)
+            return false;
+
+        // Prevent the stock performance-exit callback from swapping workspace patterns.
+        void (*savedPatternEndCallback)(void) = player.onPatternOrSelectionEnd;
+        player.onPatternOrSelectionEnd = nullCallback;
+        stop(StopContext::mainLoop);
+        player.onPatternOrSelectionEnd = savedPatternEndCallback;
+        playbackPatternOverrideActive = false;
+        return true;
+    }
+
     bool clearPlaybackPatternOverride()
     {
         if (player.isPlay || !player.isStop || player.isREC || player.songMode ||

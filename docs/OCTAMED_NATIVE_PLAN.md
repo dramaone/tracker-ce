@@ -299,3 +299,9 @@ The existing playback override currently consumes a caller-owned `strPattern*`, 
 
 The next implementation step is to define the compact model and translator interfaces, then add compile-time size assertions. Before committing a static external buffer, resolve the `__NOINIT(EXTERNAL_RAM)` macro's exact definition and inspect the complete set of external-section allocations. The linker map from a successful original-target build is still required to establish actual section usage and headroom. No build, map, or hardware memory test has yet been run for this branch.
 
+### Section-macro confirmation
+
+The exact macro definition is in `core/include/cr_section_macros.h`: `__NOINIT(EXTERNAL_RAM)` expands to a variable in section `.noinit.$EXTERNAL_RAM`, which is explicitly collected by the MK66 linker script's `.noinit_RAM4` output section. The macro itself only places the object; it does not initialise or reserve a private partition for it. The `.noinit_RAM4` output section also collects other named audio-memory sections, so a complete linker map remains necessary before claiming available headroom.
+
+The current source-level pattern storage count is therefore confirmed to be placed in that shared external section, but the total occupancy is not yet established. The exact SDRAM initialisation call order relative to all static object use also remains to be audited before the new buffer is introduced.
+

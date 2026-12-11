@@ -30,6 +30,9 @@ void Sequencer::fillRandomNotes(int16_t fillStep,
                                 int16_t to,
                                 int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     fromToSwap(from, to);
 
     strSelection* sel = &selection;
@@ -66,6 +69,9 @@ void Sequencer::fillLinearNotes(int16_t fillStep,
                                 int16_t to,
                                 int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -106,6 +112,9 @@ void Sequencer::fillLinearNotes(int16_t fillStep,
 }
 void Sequencer::fillLinearInstruments(int16_t fillStep, int16_t from, int16_t to, int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
@@ -141,6 +150,9 @@ void Sequencer::fillLinearFx(int16_t fxIndex,
                              int16_t toVal,
                              int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -202,6 +214,9 @@ void Sequencer::fillRandomFx(int16_t fxIndex,
                              int16_t toVal,
                              int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     fromToSwap(fromVal, toVal);
 
     strSelection* sel = &selection;
@@ -302,6 +317,9 @@ void Sequencer::fillLinearMicromove(int16_t fillStep,
                                     int16_t toVal,
                                     int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -333,6 +351,9 @@ void Sequencer::fillRandomMicromove(int16_t fillStep,
                                     int16_t toVal,
                                     int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     fromToSwap(fromVal, toVal);
 
     strSelection* sel = &selection;
@@ -357,6 +378,9 @@ void Sequencer::fillLinearVolume(int16_t fillStep,
                                  int16_t toVal,
                                  int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -388,6 +412,9 @@ void Sequencer::fillRandomVolume(int16_t fillStep,
                                  int16_t toVal,
                                  int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     fromToSwap(fromVal, toVal);
 
     strSelection* sel = &selection;
@@ -439,6 +466,9 @@ bool Sequencer::isStepToFillNote(strPattern::strTrack::strStep* step,
 
 void Sequencer::fillRandomInstruments(int16_t fillStep, int16_t from, int16_t to, int16_t density)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     fromToSwap(from, to);
 
     strSelection* sel = &selection;
@@ -469,6 +499,9 @@ void Sequencer::fillRandomInstruments(int16_t fillStep, int16_t from, int16_t to
 
 void Sequencer::invertSelectedSteps(uint8_t elements)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
@@ -545,6 +578,9 @@ void Sequencer::invertSelectedSteps(uint8_t elements)
 // podwajanie dlugosci patternu z zdublowaniem zawartosci
 bool Sequencer::duplicatePattern()
 {
+    if (isPlaybackPatternOverrideActive())
+        return false;
+
     int oldPatternMaxStep = currentPattern->track[0].length;
     assert(oldPatternMaxStep <= MAXSTEP);
 
@@ -571,6 +607,9 @@ bool Sequencer::duplicatePattern()
 // podwajanie dlugosci patternu z wstawieniem pustch stepów co 1 step
 bool Sequencer::expandPattern()
 {
+    if (isPlaybackPatternOverrideActive())
+        return false;
+
     int patternLength = currentPattern->track[0].length;
     assert(patternLength <= MAXSTEP);
 
@@ -601,6 +640,9 @@ bool Sequencer::expandPattern()
 // dwukrotne zmniejszenie patternu poprzez skasowaniem co drugiego stepa
 bool Sequencer::shrinkPattern()
 {
+    if (isPlaybackPatternOverrideActive())
+        return false;
+
     int patternMaxStep = currentPattern->track[0].length;
     if (patternMaxStep < 1)
         return false;
@@ -631,10 +673,16 @@ bool Sequencer::shrinkPattern()
 
 void Sequencer::changeSelectionNote(int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     changeSelectionNote(value, false);
 }
 void Sequencer::changeSelectionNote(int16_t value, bool octaveShift)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -709,6 +757,9 @@ void Sequencer::changeSelectionNote(int16_t value, bool octaveShift)
 
 void Sequencer::changeSelectionFxValue(uint8_t fxIndex, int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
@@ -787,6 +838,9 @@ void Sequencer::changeSelectionFxValue(uint8_t fxIndex, int16_t value)
 }
 void Sequencer::setSelectionFxValueByPad(uint8_t fxIndex, int16_t pad)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
@@ -831,6 +885,9 @@ void Sequencer::setSelectionFxValueByPad(uint8_t fxIndex, int16_t pad)
 
 void Sequencer::changeSelectionMicromove(int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -869,6 +926,9 @@ void Sequencer::changeSelectionMicromove(int16_t value)
 
 void Sequencer::setSelectionMicromoveByPad(int16_t pad)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -898,6 +958,9 @@ void Sequencer::setSelectionMicromoveByPad(int16_t pad)
 
 void Sequencer::changeSelectionVolume(int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -937,6 +1000,9 @@ void Sequencer::changeSelectionVolume(int16_t value)
 
 void Sequencer::setSelectionVolumeByPad(int16_t pad)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -965,6 +1031,9 @@ void Sequencer::setSelectionVolumeByPad(int16_t pad)
 }
 void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     value = clamp<int>(value, -1, 1);
 
@@ -1017,6 +1086,9 @@ void Sequencer::changeSelectionFxType(uint8_t index, int16_t value)
 }
 void Sequencer::setSelectionFxType(uint8_t fxSlot, int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
@@ -1059,6 +1131,9 @@ uint8_t Sequencer::changeInstrumentInSpecificOrder(int8_t actualValue,
                                                    int16_t delta,
                                                    bool midiTypeOnly)
 {
+    if (isPlaybackPatternOverrideActive())
+        return 0;
+
     int instrumentCount =
       midiTypeOnly ? kTotalInstrumentsCount - kSampleInstrumentsCount : kTotalInstrumentsCount;
 
@@ -1110,6 +1185,9 @@ uint8_t Sequencer::changeInstrumentInSpecificOrder(int8_t actualValue,
 
 void Sequencer::changeSelectionInstrument(int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
@@ -1173,6 +1251,9 @@ void Sequencer::changeSelectionInstrument(int16_t value)
 }
 void Sequencer::setSelectionInstrument(int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     assert(value < kTotalInstrumentsCount);
 
     strSelection* sel = &selection;
@@ -1248,6 +1329,9 @@ void Sequencer::setSelectionInstrument(int16_t value)
 
 void Sequencer::setSelectionNote(int16_t value)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     value = isOutOfRange<int>(value, (int)STEP_NOTE_MIN, (int)STEP_NOTE_MAX)
               ? (int)STEP_NOTE_DEFAULT
               : value;
@@ -1342,14 +1426,23 @@ void Sequencer::clearStep(strPattern::strTrack::strStep* step, uint8_t elements)
 
 void Sequencer::clearSelected()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     clearSelected(&selection, 0);
 }
 void Sequencer::clearSelected(uint8_t elements)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     clearSelected(&selection, elements);
 }
 void Sequencer::clearSelected(strSelection* selection, uint8_t elements)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     if (!isSelectionCorrect(selection))
         return;
 
@@ -1416,6 +1509,9 @@ void Sequencer::clearSingleTrack(strPattern::strTrack* track)
 
 void Sequencer::insert(strSelection* selection)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     if (!isSelectionCorrect(selection))
         return;
 
@@ -1432,6 +1528,9 @@ void Sequencer::insert(strSelection* selection)
 
 void Sequencer::insertReversed(strSelection* selection)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     if (!isSelectionCorrect(selection))
         return;
 
@@ -1449,6 +1548,9 @@ void Sequencer::insertReversed(strSelection* selection)
 // returns true if executed
 bool Sequencer::backspace()
 {
+    if (isPlaybackPatternOverrideActive())
+        return false;
+
     if (!isSelectionCorrect(&selection))
         return false;
 
@@ -1479,6 +1581,9 @@ void Sequencer::copyToBuffer()
 }
 void Sequencer::pasteFromBuffer(uint8_t elements)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     pasteSelectionFromBuffer(&sequencer.copySelection, &sequencer.pasteSelection, elements);
 }
 
@@ -1568,6 +1673,9 @@ void Sequencer::copyStep(strPattern::strTrack::strStep* srcStep,
 
 void Sequencer::pasteSelectionFromBuffer(strSelection* from, strSelection* to, uint8_t elements)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     if (!isSelectionCorrect(from))
         return;
     if (!isSelectionCorrect(to))

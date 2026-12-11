@@ -676,6 +676,7 @@ class Sequencer
         }
 
         saveAndDisablePlaybackOverrideCallbacks();
+        player.swing.setSwing(static_cast<int16_t>(playbackPatternOverride->swingRez));
         playbackPatternOverrideActive = true;
         return true;
     }

@@ -669,7 +669,8 @@ class Sequencer
     {
         if (playbackPatternOverride == nullptr || player.isPlay || !player.isStop ||
             player.isREC || player.songMode || player.selectionMode ||
-            player.performanceMode || player.reloadPatternAfterStop)
+            player.performanceMode || player.reloadPatternAfterStop ||
+            player.sequencialSwitch_isArmed || player.sequencialSwitch_loaded)
         {
             return false;
         }
@@ -1000,6 +1001,21 @@ class Sequencer
         return playbackPatternOverrideActive && playbackPatternOverride != nullptr
                  ? playbackPatternOverride
                  : currentPattern;
+    }
+
+    AUDIO_CORE_RAM uint8_t getPlaybackPatternLengthWithSel()
+    {
+        if (player.performanceMode)
+        {
+            if (player.performance.patternLength > -1)
+                return player.performance.patternLength;
+            return player.performance.trackLength[0];
+        }
+
+        if (player.selectionMode)
+            return player.selectionModeLastStep;
+
+        return getPlaybackPattern()->track[0].length;
     }
 
     strPattern* playbackPatternOverride = nullptr;

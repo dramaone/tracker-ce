@@ -772,6 +772,9 @@ class Sequencer
 
     uint8_t getPatternLengthWithSel()
     {
+        if (isPlaybackPatternOverrideActive())
+            return getPlaybackPatternLengthWithSel();
+
         if (player.performanceMode)
         {
             if (player.performance.patternLength > -1)

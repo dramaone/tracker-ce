@@ -5,7 +5,7 @@
 void resetOctamedPattern(OctaMedPattern& pattern)
 {
     pattern.tempo = 130.0f;
-    pattern.swing = 0.0f;
+    pattern.swing = 50.0f;
     pattern.length = 32;
 
     for (uint8_t channel = 0; channel < OctaMedPattern::kChannelCount; ++channel)
@@ -34,7 +34,7 @@ bool isValidOctamedPattern(const OctaMedPattern& pattern)
     if (!(pattern.tempo >= Sequencer::MIN_TEMPO && pattern.tempo <= Sequencer::MAX_TEMPO))
         return false;
 
-    if (!(pattern.swing >= 0.0f && pattern.swing <= 100.0f))
+    if (!(pattern.swing >= 25.0f && pattern.swing <= 75.0f))
         return false;
 
     for (uint8_t channel = 0; channel < OctaMedPattern::kChannelCount; ++channel)

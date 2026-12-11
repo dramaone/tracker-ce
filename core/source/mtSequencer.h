@@ -754,7 +754,7 @@ class Sequencer
             return player.selectionModeLastStep;
         }
 
-        return getPlaybackPattern()->track[0].length;
+        return currentPattern->track[0].length;
     }
 
     uint8_t isSongMode() { return player.songMode == 1; }

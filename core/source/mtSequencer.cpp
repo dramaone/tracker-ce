@@ -2322,7 +2322,7 @@ AUDIO_CORE_RAM void Sequencer::inc_uStepGlobal()
             }
         }
 
-        if (player.globalPos > getPatternLengthWithSel())
+        if (player.globalPos > getPlaybackPatternLengthWithSel())
         {
             player.globalPos = 0;
         }

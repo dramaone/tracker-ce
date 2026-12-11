@@ -654,9 +654,9 @@ class Sequencer
     // The caller owns the pattern and must keep it alive until it is cleared.
     bool setPlaybackPatternOverride(strPattern* pattern)
     {
-        if (pattern == nullptr || player.isPlay || !player.isStop || player.isREC ||
-            player.songMode || player.selectionMode || player.performanceMode ||
-            player.reloadPatternAfterStop)
+        if (pattern == nullptr || playbackPatternOverrideActive || player.isPlay ||
+            !player.isStop || player.isREC || player.songMode || player.selectionMode ||
+            player.performanceMode || player.reloadPatternAfterStop)
         {
             return false;
         }

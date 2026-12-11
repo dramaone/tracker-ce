@@ -1464,6 +1464,8 @@ void Sequencer::playSongFromPosition(uint8_t fromPos)
 
 void Sequencer::loopCurrentPattern(uint8_t songPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.isPlay == 0)
     {
         playSongFromPosition(songPos);
@@ -1477,6 +1479,8 @@ void Sequencer::loopCurrentPattern(uint8_t songPos)
 
 void Sequencer::continueSong(uint8_t songPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.isPlay == 0)
     {
         playSongFromPosition(songPos);
@@ -1737,6 +1741,8 @@ void Sequencer::showPreRollPopup()
 
 void Sequencer::recEnable(bool enable)
 {
+    if (enable && isPlaybackPatternOverrideActive())
+        return;
     player.isREC = enable;
     if (!enable)
     {
@@ -2576,6 +2582,8 @@ int8_t Sequencer::volumeToVelocity(int8_t vol)
 
 AUDIO_CORE_RAM void Sequencer::loadNextPattern(uint8_t patternNumber)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     assert(patternNumber > 0);
     newFileManager.loadWorkspacePattern(patternNumber);
 }
@@ -2614,6 +2622,9 @@ AUDIO_CORE_FLASH void Sequencer::handleNoteOn(
   int8_t velocity, // 0-127, historyczna wartosc specjalna -1 jest tozsama z 127
   int16_t source)  // nr pada, jesli midi to source = nuta+100,
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     if (!recVelocity() || velocity < 0)
     {
         velocity = 127;
@@ -2921,6 +2932,9 @@ void Sequencer::handleNoteOff(byte channel, // pochodzenie grida np. GRID_OUTSID
                               [[maybe_unused]] byte velocity,
                               int16_t source) // nr pada, jesli midi to source = nuta+100,
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -3374,6 +3388,8 @@ AUDIO_CORE_RAM uint8_t Sequencer::getInstrumentMidiOffset(uint8_t instrument)
 
 void Sequencer::switchRamPatternsNow()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     cancelFxes();
     std::swap(currentPattern, bufferPattern);
 

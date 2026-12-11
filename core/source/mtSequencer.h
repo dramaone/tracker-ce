@@ -675,6 +675,7 @@ class Sequencer
             return false;
         }
 
+        saveAndDisablePlaybackOverrideCallbacks();
         playbackPatternOverrideActive = true;
         return true;
     }
@@ -687,6 +688,7 @@ class Sequencer
         }
 
         playbackPatternOverrideActive = false;
+        restorePlaybackOverrideCallbacks();
         return true;
     }
 
@@ -714,12 +716,7 @@ class Sequencer
         if (!isPlaybackPatternOverrideActive() || !player.isPlay)
             return false;
 
-        // Prevent the stock performance-exit callback from swapping workspace patterns.
-        void (*savedPatternEndCallback)(void) = player.onPatternOrSelectionEnd;
-        player.onPatternOrSelectionEnd = nullCallback;
         stop(StopContext::mainLoop);
-        player.onPatternOrSelectionEnd = savedPatternEndCallback;
-        playbackPatternOverrideActive = false;
         return true;
     }
 
@@ -731,8 +728,9 @@ class Sequencer
             return false;
         }
 
-        playbackPatternOverride = nullptr;
         playbackPatternOverrideActive = false;
+        restorePlaybackOverrideCallbacks();
+        playbackPatternOverride = nullptr;
         return true;
     }
 
@@ -1057,8 +1055,35 @@ class Sequencer
         return getPlaybackPattern()->track[0].length;
     }
 
+    void saveAndDisablePlaybackOverrideCallbacks()
+    {
+        playbackOverrideSavedPatternEndCallback = player.onPatternOrSelectionEnd;
+        playbackOverrideSavedSongEndCallback = player.onSongEnd;
+        playbackOverrideSavedGlobalStepCallback = player.onGlobalStep;
+        playbackOverrideCallbacksSaved = true;
+
+        player.onPatternOrSelectionEnd = nullCallback;
+        player.onSongEnd = nullCallback;
+        player.onGlobalStep = nullCallback;
+    }
+
+    void restorePlaybackOverrideCallbacks()
+    {
+        if (!playbackOverrideCallbacksSaved)
+            return;
+
+        player.onPatternOrSelectionEnd = playbackOverrideSavedPatternEndCallback;
+        player.onSongEnd = playbackOverrideSavedSongEndCallback;
+        player.onGlobalStep = playbackOverrideSavedGlobalStepCallback;
+        playbackOverrideCallbacksSaved = false;
+    }
+
     strPattern* playbackPatternOverride = nullptr;
     bool playbackPatternOverrideActive = false;
+    bool playbackOverrideCallbacksSaved = false;
+    void (*playbackOverrideSavedPatternEndCallback)(void) = nullptr;
+    void (*playbackOverrideSavedSongEndCallback)(void) = nullptr;
+    void (*playbackOverrideSavedGlobalStepCallback)(void) = nullptr;
 
     static constexpr int kTicksInStep = 576;
     static constexpr size_t kExternalTempoCounterSize = 24 * 2;

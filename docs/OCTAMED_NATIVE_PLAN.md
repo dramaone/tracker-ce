@@ -222,3 +222,23 @@ The first code prototype should be limited to a guarded, stopped-only source reg
 
 This is intentionally narrower than the final target: it isolates the question “can the existing sequencer read an alternate step source and dispatch it through the existing sample player?” before adding more OctaMED behavior.
 
+## First source-seam implementation (in progress)
+
+The first firmware code seam is now present on `octamed-native-foundation`:
+
+- Added a caller-owned `strPattern*` playback override registration API, with stopped-state checks.
+- Added explicit activation/deactivation and clear operations. The override is not selected merely by registering it.
+- Added an audio-core playback accessor that selects the override only while explicitly active; the stock `currentPattern` pointer remains unchanged.
+- Routed the sequencer's step-data read, per-row step-length calculation, backward-position reset length and global playback-wrap length through the playback source.
+- Kept the public/UI `getPatternLengthWithSel()` query and all editor/save accessors on the stock workspace pattern.
+
+This is an integration seam only, not a playable OctaMED implementation. There is no OctaMED model, translator, owner/controller, custom start/stop lifecycle, UI, persistence, or test pattern yet. The API has not been compiled or exercised on hardware.
+
+### Remaining source-seam review before a playable proof
+
+- Audit every remaining playback-time use of stock pattern length and pattern contents, including row-wrap/end handling and MIDI/external-clock entry paths.
+- Ensure stock song/sequential/performance transitions cannot be armed while an alternate source is active.
+- Add a dedicated start/stop owner that initializes shared sequencer state without invoking stock workspace reload or save side effects.
+- Add a fixed-capacity translated test pattern and validate the eight sample-channel dispatch path.
+- Compile the original MK66 target and inspect memory/section placement before treating the seam as accepted.
+

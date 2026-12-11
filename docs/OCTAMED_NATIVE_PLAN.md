@@ -347,3 +347,9 @@ This remains uncompiled and untested. In particular, the original MK66 build mus
 - The earlier note that treated `ExternalSDRAM::kRamSize = 4 MiB` as the physical SDRAM capacity was too strong. That constant is only the size of the current RAM test span. The controller config and linker map a 16 MiB window; the physical part/capacity still needs confirmation.
 - SDRAM initialisation order is confirmed in the MK66 startup path: external RAM is powered and initialised in `initHardware()` before `TrackerImpl::init()` calls `sequencer.init()`.
 - Source-level static allocations currently identified in the shared external section total at least 13.53125 MiB for sample, delay, reverb and scratch buffers, plus the two 16,432-byte sequencer workspace patterns. A complete map is still required before reserving the OctaMED model and translated pattern buffer.
+
+
+### Playback-owner guard hardening
+- Alternate pattern registration now rejects either stock workspace pattern pointer, preventing the override API from taking ownership of a buffer that the normal sequencer may swap or edit.
+- Activation rejects a second activation while already active, preventing callback snapshots from being overwritten with the temporary no-op callbacks.
+- Starting from a row beyond the translated pattern's final active row is rejected instead of allowing an out-of-range musical start position.

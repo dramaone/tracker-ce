@@ -342,3 +342,9 @@ The core makefile discovers all `core/source/*.cpp` files automatically, so the 
 
 This remains uncompiled and untested. In particular, the original MK66 build must verify C++ compilation, link-time section placement, timing and the translated playback path on hardware. The caller must keep the compact source and playback buffer alive for the owner's prepared lifetime; the translated buffer must not alias stock pattern storage or the editor clipboard.
 
+
+
+### Playback swing routing
+- The compact OctaMED model defaults to neutral swing (50%), matching the sequencer's swing midpoint.
+- Validation accepts the sequencer's supported 25–75% range.
+- Activating alternate playback applies the translated pattern's swing through the existing player swing engine. The sequencer already alternates its tempo correction each global step; normal stop resets swing, and replay activation reapplies the pattern value.

@@ -47,6 +47,11 @@ bool isValidOctamedPattern(const OctaMedPattern& pattern)
                 step.note > Sequencer::STEP_NOTE_MAX)
                 return false;
 
+            // This first model is strictly eight sample channels. MIDI and
+            // synth instrument indices are not valid sample-player targets.
+            if (step.instrument >= kSampleInstrumentsCount)
+                return false;
+
             if (step.volume < Sequencer::STEP_VELO_DEFAULT || step.volume > 127)
                 return false;
         }

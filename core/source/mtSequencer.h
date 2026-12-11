@@ -690,7 +690,7 @@ class Sequencer
         return true;
     }
 
-    bool isPlaybackPatternOverrideActive() const
+    AUDIO_CORE_RAM bool isPlaybackPatternOverrideActive() const
     {
         return playbackPatternOverrideActive && playbackPatternOverride != nullptr;
     }
@@ -1038,6 +1038,9 @@ class Sequencer
 
     AUDIO_CORE_RAM uint8_t getPlaybackPatternLengthWithSel()
     {
+        if (isPlaybackPatternOverrideActive())
+            return getPlaybackPattern()->track[0].length;
+
         if (player.performanceMode)
         {
             if (player.performance.patternLength > -1)

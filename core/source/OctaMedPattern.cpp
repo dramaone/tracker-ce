@@ -31,10 +31,10 @@ bool isValidOctamedPattern(const OctaMedPattern& pattern)
     if (pattern.length == 0 || pattern.length > OctaMedPattern::kRowCount)
         return false;
 
-    if (pattern.tempo < Sequencer::MIN_TEMPO || pattern.tempo > Sequencer::MAX_TEMPO)
+    if (!(pattern.tempo >= Sequencer::MIN_TEMPO && pattern.tempo <= Sequencer::MAX_TEMPO))
         return false;
 
-    if (pattern.swing < 0.0f || pattern.swing > 100.0f)
+    if (!(pattern.swing >= 0.0f && pattern.swing <= 100.0f))
         return false;
 
     for (uint8_t channel = 0; channel < OctaMedPattern::kChannelCount; ++channel)
@@ -72,7 +72,7 @@ bool translateOctamedPattern(const OctaMedPattern& source,
         Sequencer::strPattern::strTrack& targetTrack = destination.track[track];
         targetTrack.length = source.length - 1;
 
-        for (uint16_t row = 0; row <= MAXSTEP; ++row)
+        for (uint16_t row = 0; row <= Sequencer::MAXSTEP; ++row)
         {
             Sequencer::strPattern::strTrack::strStep& target = targetTrack.step[row];
             target.note = Sequencer::STEP_NOTE_EMPTY;

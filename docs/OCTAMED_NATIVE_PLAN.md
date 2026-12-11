@@ -293,7 +293,7 @@ That is 49,296 bytes of known pattern storage, before the other audio and sample
 
 ### Memory decision for the first OctaMED prototype
 
-Do not allocate a third full-size `strPattern` as the OctaMED editing model. Keep the native model compact and fixed-capacity: eight sample channels by 128 rows, with a small per-row representation for note, instrument, volume and effect data, plus small per-channel and per-pattern metadata. At six bytes per row, the step payload would be 6,144 bytes; metadata and alignment add only a small amount. This is a design estimate, not a measured compiler `sizeof`.
+Do not allocate a third full-size `strPattern` as the OctaMED editing model. Keep the native model compact and fixed-capacity: eight sample channels by 128 rows, with a small per-row representation for note, instrument, volume and effect data, plus small per-channel and per-pattern metadata. At seven bytes per row (note, instrument, volume and two two-byte FX slots), the step payload is 7,168 bytes; metadata and alignment add only a small amount. This is a design estimate, not a measured compiler `sizeof`.
 
 The existing playback override currently consumes a caller-owned `strPattern*`, so the first translator still needs a full 16,432-byte translated playback buffer. The likely arrangement is therefore one compact native model plus one dedicated translated buffer in external SDRAM, allocated with the same NOLOAD placement convention only after confirming the macro definition, SDRAM init order, and complete external-section occupancy. Do not reuse `copyPastePattern` or either stock pattern buffer.
 

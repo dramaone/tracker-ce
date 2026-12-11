@@ -357,7 +357,8 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         bool isLastStepInSelectionMode =
           player.selectionModeLooped && playerRow.actual_pos == player.selectionModeLastStep;
 
-        if ((isLastStepInPattern || isLastStepInSelectionMode) &&
+        if (!isPlaybackPatternOverrideActive() &&
+            (isLastStepInPattern || isLastStepInSelectionMode) &&
             player.sequencialSwitch_isArmed > 0)
         {
             if (player.sequencialSwitch_pattern > 0)
@@ -366,7 +367,8 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                 player.sequencialSwitch_loaded = true;
             }
         }
-        else if (((playerRow.actual_pos == patternRow.length)) && player.songMode)
+        else if (!isPlaybackPatternOverrideActive() &&
+                 ((playerRow.actual_pos == patternRow.length)) && player.songMode)
         {
             loadNextPattern(newFileManager.getNextSongPattern());
         }
@@ -778,7 +780,7 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             }
         }
 
-        if (setBreakPattern && player.songMode)
+        if (setBreakPattern && player.songMode && !isPlaybackPatternOverrideActive())
         {
             loadNextPattern(newFileManager.getNextSongPattern());
         }
@@ -1924,36 +1926,39 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         bool patternSwitched = false;
         player.breakPattern = 0;
 
-        if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
+        if (!isPlaybackPatternOverrideActive())
         {
-            player.songMode = 0;
-
-            reset_actual_pos();
-            switchRamPatternsNow();
-            patternSwitched = true;
-
-            sequencialSwitch_Reset();
-        }
-        else if (player.songMode)
-        {
-            isNextPatternAvailable = newFileManager.switchNextPatternInSong();
-
-            reset_actual_pos();
-            switchRamPatternsNow();
-            patternSwitched = true;
-
-            if (player.performanceMode)
+            if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
             {
-                for (uint8_t a = 0; a < kPerformanceTracks; a++)
+                player.songMode = 0;
+
+                reset_actual_pos();
+                switchRamPatternsNow();
+                patternSwitched = true;
+
+                sequencialSwitch_Reset();
+            }
+            else if (player.songMode)
+            {
+                isNextPatternAvailable = newFileManager.switchNextPatternInSong();
+
+                reset_actual_pos();
+                switchRamPatternsNow();
+                patternSwitched = true;
+
+                if (player.performanceMode)
                 {
-                    player.performance.trackLength[a] = getActualPattern()->track[0].length;
+                    for (uint8_t a = 0; a < kPerformanceTracks; a++)
+                    {
+                        player.performance.trackLength[a] = getActualPattern()->track[0].length;
+                    }
                 }
             }
-        }
 
-        player.onPatternOrSelectionEnd();
-        if (!isNextPatternAvailable)
-            player.onSongEnd();
+            player.onPatternOrSelectionEnd();
+            if (!isNextPatternAvailable)
+                player.onSongEnd();
+        }
 
         if (patternSwitched && mtInterface.isPerformanceModeScreenActive())
         {
@@ -3470,6 +3475,8 @@ uint8_t Sequencer::getMidiInVoiceMode()
 // zmiania wartosc sequencialSwitch, potrzebuje uzbrojenia setReady()
 void Sequencer::sequencialSwitch_changeNextPattern(int8_t delta)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.sequencialSwitch_pattern == 0)
     {
         player.sequencialSwitch_pattern = mtProject.values.actualPattern;
@@ -3483,11 +3490,15 @@ void Sequencer::sequencialSwitch_changeNextPattern(int8_t delta)
 // uzbraja sequencialSwitch
 void Sequencer::sequencialSwitch_SetReady()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     sequencer.setOnGlobalStep(cbkSequencialSwitch_SetReady);
 }
 
 void Sequencer::sequencialSwitch_SetReadyNow()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.sequencialSwitch_isArmed = true;
 }
 

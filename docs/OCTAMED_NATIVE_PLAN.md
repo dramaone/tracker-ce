@@ -280,30 +280,23 @@ This protects the stock workspace pattern from the editor paths that were audite
 
 ## Original Tracker memory-layout findings
 
-The original MK66 target has a 256 KiB internal RAM region in its linker script and a separately mapped external-RAM region beginning at `0x70000000`. The linker script labels that external region as 16 MiB, but the MK66 `ExternalSDRAM` driver declares a 4 MiB SDRAM device. The 16 MiB linker span must therefore not be treated as proof that 16 MiB is physically available; memory budgeting for the original hardware uses the driver's 4 MiB figure unless the board memory configuration is independently verified.
+The original MK66 target's linker script maps a 16 MiB external-RAM window beginning at `0x70000000`. The SDRAM controller configuration uses a 16-bit port and `addressMask = 0xFC0000`. The driver's `ExternalSDRAM::test()` currently tests only a 4 MiB span beginning at the base address (`kRamSize = 4 * 1024 * 1024)); that test length is **not** a declaration of the device's total capacity and does not establish that the physical device is only 4 MiB. Confirm the fitted SDRAM part or run a full address-range memory test before making a definitive physical-capacity claim.
 
-The linker places `.scratch_memory`, `.delay_memory`, `.reverb_memory`, `.sample_memory`, and `.noinit.$RAM4*` / `.noinit.$EXTERNAL_RAM*` inputs in the external `.noinit_RAM4` section. This is a shared pool, not an OctaMED-reserved arena. SDRAM is explicitly initialised by `ExternalSDRAM::init()`; static objects in the NOLOAD section must not be assumed to contain zeroed or valid data at startup.
+The existing named external sections already account for substantial memory on the original target:
 
-Known sequencer-related external-RAM allocations in the current source are:
+- Sample memory: 11.25 MiB.
+- Delay buffer: 1.5 MiB.
+- Reverb buffer: 32 KiB.
+- Shared scratch buffer: 768 KiB.
+- Total of those four statically declared buffers: 14,188,544 bytes (13.53125 MiB).
 
-- `Sequencer::strPattern seq[2]`: two stock workspace patterns, each 16,432 bytes (32,864 bytes total).
-- `Sequencer::strPattern copyPastePattern`: one additional 16,432-byte editor clipboard pattern.
+The sequencer's two workspace patterns are also placed in `.noinit.$EXTERNAL_RAM` by `__NOINIT(EXTERNAL_RAM)` and occupy 32,864 bytes together. These figures are source-level allocations, not a complete linker-map measurement; other objects may also be collected into the same output section.
 
-That is 49,296 bytes of known pattern storage, before the other audio and sample allocations in the same linker section. The pattern-editor clipboard is also in external RAM; it is not part of the two-element sequencer array.
+The linker combines `.scratch_memory`, `.delay_memory`, `.reverb_memory`, `.sample_memory`, and `.noinit.$RAM4*` / `.noinit.$EXTERNAL_RAM*` inputs in the shared `.noinit_RAM4` output section. This is not a private OctaMED arena. The `__NOINIT(EXTERNAL_RAM)` macro places an object in that NOLOAD section but does not initialise it or reserve a private partition.
 
-### Memory decision for the first OctaMED prototype
+The SDRAM startup order is now confirmed: `TrackerMain::setup()` calls `initHardware()` before `TrackerImpl::init()`; `initHardware()` powers the external RAM and calls `externalRAM.init()` before the sequencer's `init()` clears and uses the external workspace patterns. The global `Sequencer` constructor itself is empty, so it does not touch those buffers before SDRAM initialisation.
 
-Do not allocate a third full-size `strPattern` as the OctaMED editing model. Keep the native model compact and fixed-capacity: eight sample channels by 128 rows, with a small per-row representation for note, instrument, volume and effect data, plus small per-channel and per-pattern metadata. At seven bytes per row (note, instrument, volume and two two-byte FX slots), the step payload is 7,168 bytes; metadata and alignment add only a small amount. This is a design estimate, not a measured compiler `sizeof`.
-
-The existing playback override currently consumes a caller-owned `strPattern*`, so the first translator still needs a full 16,432-byte translated playback buffer. The likely arrangement is therefore one compact native model plus one dedicated translated buffer in external SDRAM, allocated with the same NOLOAD placement convention only after confirming the macro definition, SDRAM init order, and complete external-section occupancy. Do not reuse `copyPastePattern` or either stock pattern buffer.
-
-The next implementation step is to define the compact model and translator interfaces, then add compile-time size assertions. Before committing a static external buffer, resolve the `__NOINIT(EXTERNAL_RAM)` macro's exact definition and inspect the complete set of external-section allocations. The linker map from a successful original-target build is still required to establish actual section usage and headroom. No build, map, or hardware memory test has yet been run for this branch.
-
-### Section-macro confirmation
-
-The exact macro definition is in `core/include/cr_section_macros.h`: `__NOINIT(EXTERNAL_RAM)` expands to a variable in section `.noinit.$EXTERNAL_RAM`, which is explicitly collected by the MK66 linker script's `.noinit_RAM4` output section. The macro itself only places the object; it does not initialise or reserve a private partition for it. The `.noinit_RAM4` output section also collects other named audio-memory sections, so a complete linker map remains necessary before claiming available headroom.
-
-The current source-level pattern storage count is therefore confirmed to be placed in that shared external section, but the total occupancy is not yet established. The exact SDRAM initialisation call order relative to all static object use also remains to be audited before the new buffer is introduced.
+The playback override still requires a caller-owned full `strPattern` destination (16,432 bytes), alongside the compact OctaMED model (7,168 bytes). The combined additional storage is 23,600 bytes. This is small relative to the nominal 16 MiB linker window, but do not commit a static allocation until a successful original-target linker map confirms the complete `.noinit_RAM4` occupancy and the actual board memory range. Do not reuse `seq[0]`, `seq[1]`, or the editor clipboard.
 
 ## Compact model and first translator implementation
 
@@ -348,3 +341,9 @@ This remains uncompiled and untested. In particular, the original MK66 build mus
 - The compact OctaMED model defaults to neutral swing (50%), matching the sequencer's swing midpoint.
 - Validation accepts the sequencer's supported 25–75% range.
 - Activating alternate playback applies the translated pattern's swing through the existing player swing engine. The sequencer already alternates its tempo correction each global step; normal stop resets swing, and replay activation reapplies the pattern value.
+
+
+### Memory audit correction
+- The earlier note that treated `ExternalSDRAM::kRamSize = 4 MiB` as the physical SDRAM capacity was too strong. That constant is only the size of the current RAM test span. The controller config and linker map a 16 MiB window; the physical part/capacity still needs confirmation.
+- SDRAM initialisation order is confirmed in the MK66 startup path: external RAM is powered and initialised in `initHardware()` before `TrackerImpl::init()` calls `sequencer.init()`.
+- Source-level static allocations currently identified in the shared external section total at least 13.53125 MiB for sample, delay, reverb and scratch buffers, plus the two 16,432-byte sequencer workspace patterns. A complete map is still required before reserving the OctaMED model and translated pattern buffer.

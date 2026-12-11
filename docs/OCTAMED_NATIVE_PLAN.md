@@ -280,7 +280,7 @@ This protects the stock workspace pattern from the editor paths that were audite
 
 ## Original Tracker memory-layout findings
 
-The original MK66 target's linker script maps a 16 MiB external-RAM window beginning at `0x70000000`. The SDRAM controller configuration uses a 16-bit port and `addressMask = 0xFC0000`. The driver's `ExternalSDRAM::test()` currently tests only a 4 MiB span beginning at the base address (`kRamSize = 4 * 1024 * 1024)); that test length is **not** a declaration of the device's total capacity and does not establish that the physical device is only 4 MiB. Confirm the fitted SDRAM part or run a full address-range memory test before making a definitive physical-capacity claim.
+The original MK66 target's linker script maps a 16 MiB external-RAM window beginning at `0x70000000`. The SDRAM controller configuration uses a 16-bit port and `addressMask = 0xFC0000`. The driver's `ExternalSDRAM::test()` currently tests only a 4 MiB span beginning at the base address (`kRamSize = 4 * 1024 * 1024`); that test length is **not** a declaration of the device's total capacity and does not establish that the physical device is only 4 MiB. Confirm the fitted SDRAM part or run a full address-range memory test before making a definitive physical-capacity claim.
 
 The existing named external sections already account for substantial memory on the original target:
 

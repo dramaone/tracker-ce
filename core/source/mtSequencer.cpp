@@ -3625,6 +3625,9 @@ uint8_t Sequencer::isRenderMode(void)
 
 void Sequencer::handleMidiInSongPosition(uint16_t beats)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     pendingSongPositionBeats = beats;
     hasPendingSongPosition = true;
 }

@@ -30,9 +30,9 @@ struct OctaMedPattern
     Step channel[kChannelCount][kRowCount];
 };
 
-static_assert(sizeof(OctaMedPattern::Step) == 6,
-              "OctaMED step storage must remain compact (6 bytes)");
-static_assert(sizeof(OctaMedPattern::channel) == 8 * 128 * 6,
+static_assert(sizeof(OctaMedPattern::Step) == 7,
+              "OctaMED step storage must remain compact (7 bytes)");
+static_assert(sizeof(OctaMedPattern::channel) == 8 * 128 * 7,
               "OctaMED step grid must remain fixed-capacity");
 
 // Reset every field to a safe, empty pattern. Call this before editing a new

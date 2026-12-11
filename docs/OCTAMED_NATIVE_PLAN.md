@@ -321,3 +321,24 @@ The step grid occupies 7,168 bytes. The model and translator do not allocate a g
 
 This is source implementation only. No compiler build, automated unit test, linker map, or hardware playback test has been run. The translator is not yet connected to a UI, song owner, or start/stop controller.
 
+## First playback-owner implementation
+
+A caller-owned lifecycle wrapper is now present in `core/source/OctaMedPlaybackOwner.h/.cpp`. It deliberately does not allocate either the compact model or the translated buffer:
+
+- `prepare()` validates and translates the compact source, registers the caller's playback buffer with the sequencer, and activates alternate playback ownership.
+- `start()` starts from a requested row. It reactivates the registered source after a previous normal stop has released active ownership, allowing a prepared pattern to be replayed.
+- `stop()` uses the sequencer's existing main-loop stop route.
+- `release()` clears the sequencer registration before dropping the borrowed pointers.
+
+The sequencer now refuses to replace an already-registered alternate source, preventing one owner from silently stealing another owner's playback buffer. The compact model also rejects instrument indices outside the 48 sample instruments supported by this first eight-sample-channel implementation.
+
+### Tempo integration
+
+The existing sequencer clock normally reads the project's global tempo for internal-clock playback; merely writing the translated pattern's `tempoRezerwa` would therefore have had no effect. `getCurrentTempo()` now reads the alternate pattern's tempo while alternate playback is active on the internal clock, unless an active tempo FX overrides it. External-clock playback continues to use the incoming external tempo. The stock global project tempo is not modified.
+
+### Build integration and remaining validation
+
+The core makefile discovers all `core/source/*.cpp` files automatically, so the two new implementation files are included by the existing source-discovery rule without editing a generated source list.
+
+This remains uncompiled and untested. In particular, the original MK66 build must verify C++ compilation, link-time section placement, timing and the translated playback path on hardware. The caller must keep the compact source and playback buffer alive for the owner's prepared lifetime; the translated buffer must not alias stock pattern storage or the editor clipboard.
+

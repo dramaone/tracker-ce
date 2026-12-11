@@ -1559,6 +1559,14 @@ void Sequencer::stop(void)
 
 void Sequencer::stop(StopContext context)
 {
+    const bool stoppingPlaybackOverride = isPlaybackPatternOverrideActive();
+    void (*savedPatternEndCallback)(void) = nullptr;
+    if (stoppingPlaybackOverride)
+    {
+        savedPatternEndCallback = player.onPatternOrSelectionEnd;
+        player.onPatternOrSelectionEnd = nullCallback;
+    }
+
     LOG("sequencer stop");
 
     songTimer.stop();
@@ -1625,6 +1633,12 @@ void Sequencer::stop(StopContext context)
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
         player.track[trackIdx].stepSent.note = STEP_NOTE_EMPTY;
+    }
+
+    if (stoppingPlaybackOverride)
+    {
+        player.onPatternOrSelectionEnd = savedPatternEndCallback;
+        playbackPatternOverrideActive = false;
     }
 }
 

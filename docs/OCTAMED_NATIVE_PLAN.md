@@ -272,3 +272,9 @@ The playback-specific length query now reports the override length while active;
 
 The source has been reviewed through the visible sequencer entry points, but this is not a formal whole-program proof. The code still needs a full original-target compile and static inspection for section placement, memory use, and any external caller that bypasses the guarded sequencer API. The alternate-source API currently accepts a caller-owned full `strPattern`; no fixed-capacity OctaMED model or translator has been added. No build or device test has been run.
 
+### Pattern-editor mutation guards
+
+The editor implementation is split into `mtSequencer_patternEdit.cpp`, so the ownership audit was extended there rather than assuming all edits pass through the note-recording handlers. During active alternate playback, the pattern-edit entry points now refuse stock edits, including fill operations, note/instrument/FX/volume/micromove changes, insert/delete, paste, duplicate/expand/shrink, selected-step clearing, and the shared pattern/step mutation helpers. These guards are inactive during normal Tracker operation and while preparing an override before activation.
+
+This protects the stock workspace pattern from the editor paths that were audited. File-manager UI actions and any external code that writes directly through a raw pattern pointer still require owner/UI-level gating; the pointer API cannot make arbitrary external writes safe.
+

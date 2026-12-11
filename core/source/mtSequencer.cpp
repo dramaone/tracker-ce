@@ -1348,6 +1348,8 @@ AUDIO_CORE_RAM void Sequencer::play(uint8_t fromPos)
 
 void Sequencer::playSelection(bool looped) // potrzebuje aktualnego zaznaczenia
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.isPlay && !player.selectionMode)
         return;
 
@@ -1421,6 +1423,8 @@ void Sequencer::playPattern()
 
 AUDIO_CORE_RAM void Sequencer::playPattern(uint8_t fromPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.songMode = 0;
     play(fromPos);
 }
@@ -1432,6 +1436,8 @@ void Sequencer::playSong(void)
 
 void Sequencer::playSongFromPosition(uint8_t fromPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     uint8_t patternToStart = newFileManager.getSongPattern(fromPos);
     uint8_t currentPatternIdx = mtProject.values.actualPattern;
 
@@ -1675,6 +1681,8 @@ void Sequencer::startRecOnExtClk_Reset(void)
 }
 void Sequencer::recStart(void)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.isREC = 1;
     stopAllOpenNotes();
 
@@ -3172,6 +3180,8 @@ AUDIO_CORE_RAM void Sequencer::killFxOnSlot(uint8_t row, uint8_t slot)
 
 void Sequencer::enterPerformanceMode()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.performanceMode = 1;
 
     for (uint8_t a = 0; a < kAllTracks; a++)
@@ -3579,6 +3589,8 @@ void Sequencer::handleMidiInSongPosition(uint16_t beats)
 
 void Sequencer::handleMidiInStart(bool continuePlay, bool songMode)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     // Clock 0 (the first 0xF8 right after Start/Continue) immediately plays step uStep 1..8
     externalClockPulses = 0;
     externalClocksToPlay = 0;

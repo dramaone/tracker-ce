@@ -665,6 +665,30 @@ class Sequencer
         return true;
     }
 
+    bool activatePlaybackPatternOverride()
+    {
+        if (playbackPatternOverride == nullptr || player.isPlay || !player.isStop ||
+            player.isREC || player.songMode || player.selectionMode ||
+            player.performanceMode || player.reloadPatternAfterStop)
+        {
+            return false;
+        }
+
+        playbackPatternOverrideActive = true;
+        return true;
+    }
+
+    bool deactivatePlaybackPatternOverride()
+    {
+        if (player.isPlay || !player.isStop || player.isREC)
+        {
+            return false;
+        }
+
+        playbackPatternOverrideActive = false;
+        return true;
+    }
+
     bool clearPlaybackPatternOverride()
     {
         if (player.isPlay || !player.isStop || player.isREC || player.songMode ||
@@ -674,6 +698,7 @@ class Sequencer
         }
 
         playbackPatternOverride = nullptr;
+        playbackPatternOverrideActive = false;
         return true;
     }
 
@@ -972,10 +997,13 @@ class Sequencer
     // to use currentPattern directly.
     strPattern* getPlaybackPattern()
     {
-        return playbackPatternOverride != nullptr ? playbackPatternOverride : currentPattern;
+        return playbackPatternOverrideActive && playbackPatternOverride != nullptr
+                 ? playbackPatternOverride
+                 : currentPattern;
     }
 
     strPattern* playbackPatternOverride = nullptr;
+    bool playbackPatternOverrideActive = false;
 
     static constexpr int kTicksInStep = 576;
     static constexpr size_t kExternalTempoCounterSize = 24 * 2;

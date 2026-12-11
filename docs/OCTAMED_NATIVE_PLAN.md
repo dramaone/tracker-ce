@@ -278,3 +278,24 @@ The editor implementation is split into `mtSequencer_patternEdit.cpp`, so the ow
 
 This protects the stock workspace pattern from the editor paths that were audited. File-manager UI actions and any external code that writes directly through a raw pattern pointer still require owner/UI-level gating; the pointer API cannot make arbitrary external writes safe.
 
+## Original Tracker memory-layout findings
+
+The original MK66 target has a 256 KiB internal RAM region in its linker script and a separately mapped external-RAM region beginning at `0x70000000`. The linker script labels that external region as 16 MiB, but the MK66 `ExternalSDRAM` driver declares a 4 MiB SDRAM device. The 16 MiB linker span must therefore not be treated as proof that 16 MiB is physically available; memory budgeting for the original hardware uses the driver's 4 MiB figure unless the board memory configuration is independently verified.
+
+The linker places `.scratch_memory`, `.delay_memory`, `.reverb_memory`, `.sample_memory`, and `.noinit.$RAM4*` / `.noinit.$EXTERNAL_RAM*` inputs in the external `.noinit_RAM4` section. This is a shared pool, not an OctaMED-reserved arena. SDRAM is explicitly initialised by `ExternalSDRAM::init()`; static objects in the NOLOAD section must not be assumed to contain zeroed or valid data at startup.
+
+Known sequencer-related external-RAM allocations in the current source are:
+
+- `Sequencer::strPattern seq[2]`: two stock workspace patterns, each 16,432 bytes (32,864 bytes total).
+- `Sequencer::strPattern copyPastePattern`: one additional 16,432-byte editor clipboard pattern.
+
+That is 49,296 bytes of known pattern storage, before the other audio and sample allocations in the same linker section. The pattern-editor clipboard is also in external RAM; it is not part of the two-element sequencer array.
+
+### Memory decision for the first OctaMED prototype
+
+Do not allocate a third full-size `strPattern` as the OctaMED editing model. Keep the native model compact and fixed-capacity: eight sample channels by 128 rows, with a small per-row representation for note, instrument, volume and effect data, plus small per-channel and per-pattern metadata. At six bytes per row, the step payload would be 6,144 bytes; metadata and alignment add only a small amount. This is a design estimate, not a measured compiler `sizeof`.
+
+The existing playback override currently consumes a caller-owned `strPattern*`, so the first translator still needs a full 16,432-byte translated playback buffer. The likely arrangement is therefore one compact native model plus one dedicated translated buffer in external SDRAM, allocated with the same NOLOAD placement convention only after confirming the macro definition, SDRAM init order, and complete external-section occupancy. Do not reuse `copyPastePattern` or either stock pattern buffer.
+
+The next implementation step is to define the compact model and translator interfaces, then add compile-time size assertions. Before committing a static external buffer, resolve the `__NOINIT(EXTERNAL_RAM)` macro's exact definition and inspect the complete set of external-section allocations. The linker map from a successful original-target build is still required to establish actual section usage and headroom. No build, map, or hardware memory test has yet been run for this branch.
+

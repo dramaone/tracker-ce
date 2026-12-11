@@ -650,6 +650,33 @@ class Sequencer
     strPattern* getActualPattern() { return currentPattern; }
     strPattern* getBuffPattern() { return bufferPattern; }
 
+    // Register an alternate read-only pattern source for the real-time playback path.
+    // The caller owns the pattern and must keep it alive until it is cleared.
+    bool setPlaybackPatternOverride(strPattern* pattern)
+    {
+        if (pattern == nullptr || player.isPlay || !player.isStop || player.isREC ||
+            player.songMode || player.selectionMode || player.performanceMode ||
+            player.reloadPatternAfterStop)
+        {
+            return false;
+        }
+
+        playbackPatternOverride = pattern;
+        return true;
+    }
+
+    bool clearPlaybackPatternOverride()
+    {
+        if (player.isPlay || !player.isStop || player.isREC || player.songMode ||
+            player.selectionMode || player.performanceMode || player.reloadPatternAfterStop)
+        {
+            return false;
+        }
+
+        playbackPatternOverride = nullptr;
+        return true;
+    }
+
     bool isPerformanceTrackChange(uint8_t track)
     {
         return player.track[track].performanceSourcePattern >= 0;
@@ -702,7 +729,7 @@ class Sequencer
             return player.selectionModeLastStep;
         }
 
-        return currentPattern->track[0].length;
+        return getPlaybackPattern()->track[0].length;
     }
 
     uint8_t isSongMode() { return player.songMode == 1; }
@@ -941,6 +968,15 @@ class Sequencer
     };
 
   private:
+    // Playback-only source selection. Editing, recording and persistence continue
+    // to use currentPattern directly.
+    strPattern* getPlaybackPattern()
+    {
+        return playbackPatternOverride != nullptr ? playbackPatternOverride : currentPattern;
+    }
+
+    strPattern* playbackPatternOverride = nullptr;
+
     static constexpr int kTicksInStep = 576;
     static constexpr size_t kExternalTempoCounterSize = 24 * 2;
     static constexpr int kExternalClockPpqn = 24;

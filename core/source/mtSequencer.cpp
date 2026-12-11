@@ -257,7 +257,7 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 {
     assert(row < kAllTracks);
 
-    strPattern::strTrack& patternRow = currentPattern->track[row];
+    strPattern::strTrack& patternRow = getPlaybackPattern()->track[row];
     strPlayer::strPlayerTrack& playerRow = player.track[row];
 
     strPlayer::strPlayerTrack::strSendStep& stepToSend = player.track[row].stepToSend;
@@ -1731,7 +1731,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
 
     int8_t playMode = PLAYMODE_FORWARD;
     // length => lastStepIndex
-    uint8_t trackLength = currentPattern->track[0].length;
+    uint8_t trackLength = getPlaybackPattern()->track[0].length;
 
     if (row == kAllTracks - 1) // operacje dla ostatniego
     {
@@ -2185,7 +2185,7 @@ AUDIO_CORE_RAM void Sequencer::reset_actual_pos(uint8_t row, uint8_t delta /* = 
 
     else if (player.track[row].performancePlayMode == PLAYMODE_BACKWARD)
     {
-        player.track[row].actual_pos = currentPattern->track[row].length - delta;
+        player.track[row].actual_pos = getPlaybackPattern()->track[row].length - delta;
     }
 
     else if (player.track[row].performancePlayMode == PLAYMODE_PINGPONG)

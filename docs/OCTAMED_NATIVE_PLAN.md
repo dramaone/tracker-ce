@@ -206,3 +206,19 @@ The custom-mode lifecycle must be explicit rather than piggybacking blindly on `
 
 This remains a design specification, not implemented code. The next code change should be a small sequencer API and compile-time-safe accessors, after the remaining helpers used by the audio path have been traced. Do not add the UI or song file format until the source-selection lifecycle can be tested independently.
 
+## Playback lifecycle edge cases confirmed
+
+The remaining sequencer control-flow review found several details that the external-source API must account for:
+
+- `tick_uStep()` advances all sixteen sequencer rows on the shared clock. Pattern completion is detected when the final row (row 15) wraps, not when the last sample row (row 7) wraps. A translated eight-sample-channel pattern must therefore initialize the remaining rows as empty and preserve the common pattern length.
+- `switchRowStep()` invokes the configured pattern/song-end callbacks and can switch RAM patterns when song mode or sequential switching is active. The custom-mode entry path must reject/disable those stock transitions and define its own end behavior without allowing a workspace pattern swap.
+- `stop()` releases open notes and FX, resets shared track state, calls `reset_actual_pos()`, resets the sequential switch and sends MIDI stop. Its callback-context path must not perform SD-card work. The external source cannot be detached until the stop/reset operation has completed.
+- `player.onPatternOrSelectionEnd`, `player.onSongEnd` and `player.onGlobalStep` are function pointers, initialized to `nullCallback`. A custom mode must not overwrite these and then lose the stock callbacks; if it needs custom end handling, it must save/restore callbacks or use a dedicated ownership-aware callback path.
+- `resetChanceState()` also records `mtProject.values.actualPattern` as the active pattern index. This is another stock-project assumption that should be left intact or explicitly separated; it is not a reason to repurpose the stock project index for OctaMED patterns.
+
+### Revised minimum safe prototype
+
+The first code prototype should be limited to a guarded, stopped-only source registration and a read-only playback accessor. It should not yet implement song chaining, recording, MIDI input start/continue, performance mode, sequential switching, or UI editing. The proof should use one translated pattern, internal clock, eight sample tracks, and an explicit main-loop stop/exit. All other modes remain stock-only.
+
+This is intentionally narrower than the final target: it isolates the question “can the existing sequencer read an alternate step source and dispatch it through the existing sample player?” before adding more OctaMED behavior.
+

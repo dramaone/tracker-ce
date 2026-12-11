@@ -1386,11 +1386,17 @@ void Sequencer::setSelectionNote(int16_t value)
 
 void Sequencer::clearStep(strPattern::strTrack::strStep* step)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     clearStep(step, ELEMENTS_ALL_NO_PREFERENCES);
 }
 
 void Sequencer::clearStep(strPattern::strTrack::strStep* step, uint8_t elements)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     switch (elements)
     {
         case ELEMENTS_ALL_NO_PREFERENCES:
@@ -1459,6 +1465,9 @@ void Sequencer::clearSelected(strSelection* selection, uint8_t elements)
 
 void Sequencer::setPatternHeader(strPattern* patt)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     patt->header.id_file[0] = 'K';
     patt->header.id_file[1] = 'S';
 
@@ -1479,6 +1488,9 @@ void Sequencer::setPatternHeader(strPattern* patt)
 
 void Sequencer::clearPattern(strPattern* patt)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     patt->swingRez = 0.0;
     patt->rezerwa1 = 0;
@@ -1501,6 +1513,9 @@ void Sequencer::clearPattern(strPattern* patt)
 
 void Sequencer::clearSingleTrack(strPattern::strTrack* track)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     for (uint8_t i = 0; i <= MAXSTEP; i++)
     {
         clearStep(&track->step[i]);
@@ -1606,6 +1621,9 @@ void Sequencer::copyStep(strPattern::strTrack::strStep* srcStep,
                          bool toMidi,
                          int elements)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
 
     bool pasteNote = elements == ELEMENTS_ALL_NO_PREFERENCES ||
                      elements == ELEMENTS_ALL_WITH_PREFERENCES || elements == ELEMENTS_NOTES;

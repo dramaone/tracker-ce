@@ -1643,6 +1643,7 @@ void Sequencer::stop(StopContext context)
     {
         player.onPatternOrSelectionEnd = savedPatternEndCallback;
         playbackPatternOverrideActive = false;
+        restorePlaybackOverrideCallbacks();
     }
 }
 

@@ -654,7 +654,8 @@ class Sequencer
     // The caller owns the pattern and must keep it alive until it is cleared.
     bool setPlaybackPatternOverride(strPattern* pattern)
     {
-        if (pattern == nullptr || playbackPatternOverride != nullptr || playbackPatternOverrideActive || player.isPlay ||
+        if (pattern == nullptr || pattern == currentPattern || pattern == bufferPattern ||
+            playbackPatternOverride != nullptr || playbackPatternOverrideActive || player.isPlay ||
             !player.isStop || player.isREC || player.songMode || player.selectionMode ||
             player.performanceMode || player.reloadPatternAfterStop)
         {
@@ -667,9 +668,9 @@ class Sequencer
 
     bool activatePlaybackPatternOverride()
     {
-        if (playbackPatternOverride == nullptr || player.isPlay || !player.isStop ||
-            player.isREC || player.songMode || player.selectionMode ||
-            player.performanceMode || player.reloadPatternAfterStop ||
+        if (playbackPatternOverride == nullptr || playbackPatternOverrideActive ||
+            player.isPlay || !player.isStop || player.isREC || player.songMode ||
+            player.selectionMode || player.performanceMode || player.reloadPatternAfterStop ||
             player.sequencialSwitch_isArmed || player.sequencialSwitch_loaded)
         {
             return false;
@@ -700,9 +701,9 @@ class Sequencer
 
     bool startPlaybackPatternOverride(uint8_t fromPos = 0)
     {
-        if (!isPlaybackPatternOverrideActive() || player.isPlay || !player.isStop ||
-            player.isREC || player.songMode || player.selectionMode ||
-            player.performanceMode || player.reloadPatternAfterStop ||
+        if (!isPlaybackPatternOverrideActive() || fromPos >= playbackPatternOverride->track[0].length + 1 ||
+            player.isPlay || !player.isStop || player.isREC || player.songMode ||
+            player.selectionMode || player.performanceMode || player.reloadPatternAfterStop ||
             player.sequencialSwitch_isArmed || player.sequencialSwitch_loaded)
         {
             return false;

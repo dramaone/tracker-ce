@@ -1784,13 +1784,13 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         }
     }
 
-    if (player.performanceMode && isPerformanceTrack(row))
+    if (!isPlaybackPatternOverrideActive() && player.performanceMode && isPerformanceTrack(row))
     {
         playMode = player.track[row].performancePlayMode;
         trackLength = player.performance.trackLength[row];
     }
 
-    if (player.performance.patternLength > -1)
+    if (!isPlaybackPatternOverrideActive() && player.performance.patternLength > -1)
     {
         trackLength = player.performance.patternLength;
     }

@@ -242,3 +242,15 @@ This is an integration seam only, not a playable OctaMED implementation. There i
 - Add a fixed-capacity translated test pattern and validate the eight sample-channel dispatch path.
 - Compile the original MK66 target and inspect memory/section placement before treating the seam as accepted.
 
+### Playback ownership lifecycle seam
+
+A second code pass adds explicit lifecycle operations around the source seam:
+
+- `startPlaybackPatternOverride(fromPos)` starts the existing shared sequencer clock against the registered source, only after explicit activation and stopped-state checks.
+- `stopPlaybackPatternOverride()` provides an owner-level stop operation. The normal sequencer stop path also detects active override ownership, suppresses the stock performance-exit callback during stop, restores it afterward, and releases override ownership.
+- Stock pattern/selection/song starts, recording start, performance-mode entry and incoming MIDI Start are rejected while the override is active.
+- Song/sequential pattern loads and stock pattern-end callbacks are suppressed while the override owns playback. Sequential-switch arming/changing is also blocked.
+- The playback length helper prioritizes the override source, while the public workspace/UI pattern-length helper remains stock-bound.
+
+This makes the seam more self-contained, but it is still only a source-selection/lifecycle scaffold. It has not been compiled. Remaining work includes reviewing every public route that can mutate sequencer ownership, verifying stop behavior from all call contexts, auditing all real-time source reads, and adding a translated test pattern before a hardware test.
+

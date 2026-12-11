@@ -305,3 +305,19 @@ The exact macro definition is in `core/include/cr_section_macros.h`: `__NOINIT(E
 
 The current source-level pattern storage count is therefore confirmed to be placed in that shared external section, but the total occupancy is not yet established. The exact SDRAM initialisation call order relative to all static object use also remains to be audited before the new buffer is introduced.
 
+## Compact model and first translator implementation
+
+The first fixed-capacity model and translator are now present in `core/source/OctaMedPattern.h/.cpp`:
+
+- Eight sample channels, 128 rows per channel.
+- Seven-byte step payload: note, instrument, volume and two FX type/value pairs.
+- Pattern tempo, swing and active row count.
+- Explicit reset helper that fills notes with the Tracker empty-note value, volume with the Tracker default, and clears both FX slots.
+- Validation for row count, tempo, swing, note range and volume range.
+- Translator into a caller-supplied `Sequencer::strPattern`. It sets all sixteen track lengths consistently, copies the eight sample channels, and leaves all eight MIDI tracks empty. Unused rows are cleared.
+- The translated pattern's file header and CRC are zeroed because this buffer is runtime playback data, not a stock pattern file.
+
+The step grid occupies 7,168 bytes. The model and translator do not allocate a global buffer or claim external SDRAM. The caller must provide a dedicated destination buffer that does not alias either stock workspace pattern or the editor clipboard. This keeps the new model's memory cost explicit until the full linker map is available.
+
+This is source implementation only. No compiler build, automated unit test, linker map, or hardware playback test has been run. The translator is not yet connected to a UI, song owner, or start/stop controller.
+

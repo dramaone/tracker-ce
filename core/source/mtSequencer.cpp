@@ -2287,6 +2287,10 @@ float Sequencer::getCurrentTempo()
         {
             return player.tempoFx.tempo;
         }
+        else if (isPlaybackPatternOverrideActive())
+        {
+            return playbackPatternOverride->tempoRezerwa;
+        }
         else
         {
             return mtProject.values.globalTempo;

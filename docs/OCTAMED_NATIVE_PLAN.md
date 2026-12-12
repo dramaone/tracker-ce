@@ -353,3 +353,19 @@ This remains uncompiled and untested. In particular, the original MK66 build mus
 - Alternate pattern registration now rejects either stock workspace pattern pointer, preventing the override API from taking ownership of a buffer that the normal sequencer may swap or edit.
 - Activation rejects a second activation while already active, preventing callback snapshots from being overwritten with the temporary no-op callbacks.
 - Starting from a row beyond the translated pattern's final active row is rejected instead of allowing an out-of-range musical start position.
+
+
+### Additional external-memory allocation found: pattern clipboard
+The source audit found one more fixed external-RAM object that was not in the earlier subtotal:
+- `core/source/mtSequencer_patternEdit.cpp`: `copyPastePattern`, a `Sequencer::strPattern`, placed in `.noinit.$EXTERNAL_RAM` with `__NOINIT(EXTERNAL_RAM)`.
+
+Updated known external allocations for the original MK66 build:
+- Sample memory: 11.25 MiB.
+- Delay memory: 1.5 MiB.
+- Reverb memory: 32 KiB.
+- Shared scratch: 768 KiB.
+- Two sequencer work patterns: 32,864 bytes.
+- Pattern clipboard: 16,432 bytes.
+- **Known total: 14,237,840 bytes (13.578125 MiB).**
+
+The compact OctaMED model plus translated playback buffer require approximately 23,600 additional bytes. The nominal 16 MiB linker window would leave about 1.42 MiB after these known allocations, before any other unaccounted section contributions or alignment. The repository contains no original Tracker board schematic/BOM or explicit SDRAM part-number declaration, so the fitted chip capacity remains unverified. The existing 13.58 MiB source allocation is strong evidence that the firmware is designed to use substantially more than 4 MiB, but is not a substitute for hardware validation or a linker map.

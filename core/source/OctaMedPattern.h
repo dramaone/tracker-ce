@@ -4,12 +4,12 @@
 
 #include <stdint.h>
 
-// Compact, fixed-capacity native pattern model for the original Tracker.
-// This is editing data, not a serialized Tracker pattern and not the
-// sequencer's real-time playback buffer.
+// Compact, fixed-capacity native OctaMED pattern model for the four-channel
+// OctaMED Pro workflow being imported. This is editing data, not a serialized
+// Tracker pattern and not the sequencer's real-time playback buffer.
 struct OctaMedPattern
 {
-    static constexpr uint8_t kChannelCount = 8;
+    static constexpr uint8_t kChannelCount = 4;
     static constexpr uint8_t kRowCount = 128;
 
     struct Step
@@ -32,8 +32,8 @@ struct OctaMedPattern
 
 static_assert(sizeof(OctaMedPattern::Step) == 7,
               "OctaMED step storage must remain compact (7 bytes)");
-static_assert(sizeof(OctaMedPattern::channel) == 8 * 128 * 7,
-              "OctaMED step grid must remain fixed-capacity");
+static_assert(sizeof(OctaMedPattern::channel) == 4 * 128 * 7,
+              "OctaMED four-channel step grid must remain fixed-capacity");
 
 // Reset every field to a safe, empty pattern. Call this before editing a new
 // pattern; the structure intentionally has no dynamic allocation.
@@ -42,9 +42,9 @@ void resetOctamedPattern(OctaMedPattern& pattern);
 // Validate model metadata and step values before translation.
 bool isValidOctamedPattern(const OctaMedPattern& pattern);
 
-// Translate the compact eight-channel model into the existing 16-track
-// sequencer representation. The destination is caller-owned and must not
-// alias either stock workspace pattern or the pattern-editor clipboard.
-// Only the first eight (sample) tracks receive data; MIDI tracks stay empty.
+// Translate four OctaMED audio channels into Tracker sample tracks 0..3.
+// Tracker tracks 4..7 and all MIDI tracks are explicitly left empty.
+// The destination is caller-owned and must not alias stock workspace patterns
+// or the pattern-editor clipboard.
 bool translateOctamedPattern(const OctaMedPattern& source,
                              Sequencer::strPattern& destination);

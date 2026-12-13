@@ -379,3 +379,16 @@ The compact OctaMED model plus translated playback buffer require approximately 
 - Firmware edition identity is `DRAMA1 OCT`; the test artifact identifier is `DRAMA1OCT`.
 - CI is being run against the original MK66 target. A first compile attempt caught and fixed shell quoting for the edition string; a fresh compile is required to validate the fix and then compile the new OctaMED translation and sequencer changes.
 - This remains a playback foundation only: no user-facing OctaMED screen, MMD/MED file loader, .mti instrument importer, or hardware playback validation is claimed yet.
+
+
+## Original Tracker OG instrument-format finding (2026-12-13)
+
+The supplied Sam Slater OG project archive was successfully extracted and inspected. It contains `project.mt`, nine `patterns/pattern_XX.mtp` files, legacy `instruments/instrument_XX.mti` records (388 bytes each), and paired mono 16-bit 44.1 kHz WAV files under `samples/instrXX.wav`.
+
+The DRAMA1TEXT021 source already has explicit compatibility paths for this legacy OG layout:
+- `cProjectsInstrumentFileFormatOld` resolves `instruments/instrument_%02d.mti`.
+- `cProjectsSamplesFilesFormat` resolves `samples/instr%02d.wav`.
+- `ProjectOpen::copyInstruments()` copies the old `.mti` instrument record into the workspace.
+- `WorkspaceProjectLoad::loadInstrStruct()` migrates a workspace `.mti` to the current `.pti` workspace filename before loading it through `loadInstrumentFormFileStruct()` and the instrument version-recovery path.
+
+Therefore `.mti` is not a missing format to recreate. It is the OG legacy instrument-record format already supported by this source. Future OctaMED import work should preserve this compatibility and should not fabricate `.mti` files or replace them with Mini/Plus `.pti` instruments. The supplied archive's `license.txt` identifies its project and samples as CC BY-NC 4.0.

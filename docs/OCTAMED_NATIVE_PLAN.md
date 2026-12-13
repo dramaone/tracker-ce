@@ -445,3 +445,15 @@ For the supplied `worms` test module, the expected expanded arrangement is 37 se
 A host-side harness using the extracted `worms` module bytes confirmed the metadata and segment calculations: 20 blocks, 36 original orders, 37 expanded segments, tempo 79, four tracks, 13 sample slots, and the first block split into rows 0–127 and 128–255. The harness also checked the first cell's raw note/instrument/command/parameter tuple. The firmware CI build separately compiles the actual importer translation unit; full target link and artifact validation are still pending for the latest parser commits.
 
 The MMD1 cell encoding and block geometry were checked against Teijo Kinnunen's MMD format specification: https://github.com/dv1/ion_player/blob/master/extern/uade-2.13/amigasrc/players/med/MMD_FileFormat.doc. The implementation reads the four-byte cell fields but deliberately does not translate command bytes yet. Effect mapping must be implemented and tested before the imported song can be described as musically faithful.
+
+
+### `worms` instrument metadata and sample-data gap
+
+The module's MMD0 expansion metadata has also been inspected:
+- Its instrument-info table contains 13 labels: `YesSir`, `Drill`, `Bazooka`, `Funky 3`, `Funky 4`, `OiNutter`, `WatchThis`, `Sine base`, `Punch`, `Baa`, `TakeCover`, an empty slot, and `Wobble`.
+- The expansion table uses 42-byte entries, with the first 40 bytes holding each null-terminated instrument name.
+- The module's 13-entry instrument pointer table contains zero in every slot. There are therefore no embedded PCM/synth instrument payloads in this `worms` module, even though it carries instrument labels and sample descriptors.
+
+The parser now exposes a bounded instrument-name accessor and counts non-zero embedded instrument pointers. It does not allocate a 63-name table or copy names into permanent storage; callers provide a small destination buffer.
+
+The supplied Disk 2 sample bank contains 35 separately named 8SVX/raw sample files, but their filenames do not directly match the 13 `worms` instrument labels. No one-to-one sample assignment has been verified. The importer must not silently substitute samples based on guesswork: sample-bank matching or an explicit user mapping is still required before this demo can reproduce its original sound.

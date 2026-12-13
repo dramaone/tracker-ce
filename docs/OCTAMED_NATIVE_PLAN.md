@@ -457,3 +457,27 @@ The module's MMD0 expansion metadata has also been inspected:
 The parser now exposes a bounded instrument-name accessor and counts non-zero embedded instrument pointers. It does not allocate a 63-name table or copy names into permanent storage; callers provide a small destination buffer.
 
 The supplied Disk 2 sample bank contains 35 separately named 8SVX/raw sample files, but their filenames do not directly match the 13 `worms` instrument labels. No one-to-one sample assignment has been verified. The importer must not silently substitute samples based on guesswork: sample-bank matching or an explicit user mapping is still required before this demo can reproduce its original sound.
+
+
+
+### `worms` MMD1 effect-command audit (2026-12-13)
+
+A scan of every four-byte cell in the supplied 70,144-byte `worms` module found five distinct non-zero command opcodes. This is a count of the actual stored command/parameter pairs, not a guess based on the song's sound:
+
+| MMD command | Stored parameters observed | Occurrences | Format-level meaning |
+|---|---:|---:|---|
+| `0x01` | `0x02`, `0x03`, `0x04` | 139 | Pitch slide up |
+| `0x02` | `0x02`, `0x03`, `0x04` | 284 | Pitch slide down |
+| `0x0C` | `0x10`, `0x20`, `0x30`, `0x40`, `0x50`, `0x60` | 316 | Set volume |
+| `0x0F` | `0xF1`, `0xF8`, `0xF9` | 25 | Miscellaneous: play note twice; filter off/on |
+| `0x19` | Multiple byte values | 146 | Sample offset |
+
+The command meanings were cross-checked against OpenMPT's independently implemented MED loader (`ConvertMEDEffect` in `soundlib/Load_med.cpp`) and the MMD format documentation. OpenMPT identifies `0x01`/`0x02` as pitch slides, `0x0C` as set volume, `0x0F` as miscellaneous, and `0x19` as sample offset. For `0x0F`, the observed `0xF1` operand is “play note twice”; `0xF8` and `0xF9` switch the Amiga sample filter off/on.
+
+**Native conversion is not yet implemented.** The stored command bytes must remain available until each effect has a verified Tracker equivalent and its parameter scaling/clock semantics have been tested. In particular:
+- Pitch slides must not be mapped to a similarly named native control until its per-step value and slide-memory behavior are confirmed.
+- The volume command's exact numeric interpretation depends on the MED volume-display/format context; the raw operands are retained.
+- The note-repeat and Amiga filter commands have no proven one-to-one equivalent in the current native effect list.
+- Sample offset is not the same as a generic sample-slice selection; no substitution is made.
+
+This audit corrects the scope of the earlier parser milestone: the MMD1 reader extracts command bytes, but does not yet map effects into Tracker FX slots or reproduce their sound. References: [OpenMPT MED loader](https://github.com/OpenMPT/OpenMPT/blob/master/soundlib/Load_med.cpp) and [Teijo Kinnunen's MMD format specification](https://github.com/dv1/ion_player/blob/master/extern/uade-2.13/amigasrc/players/med/MMD_FileFormat.doc).

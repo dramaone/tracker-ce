@@ -392,3 +392,24 @@ The DRAMA1TEXT021 source already has explicit compatibility paths for this legac
 - `WorkspaceProjectLoad::loadInstrStruct()` migrates a workspace `.mti` to the current `.pti` workspace filename before loading it through `loadInstrumentFormFileStruct()` and the instrument version-recovery path.
 
 Therefore `.mti` is not a missing format to recreate. It is the OG legacy instrument-record format already supported by this source. Future OctaMED import work should preserve this compatibility and should not fabricate `.mti` files or replace them with Mini/Plus `.pti` instruments. The supplied archive's `license.txt` identifies its project and samples as CC BY-NC 4.0.
+
+
+## DRAMA1 OCT build verification (2026-12-13, Build 100)
+
+The isolated `drama1-oct-v21` head `a323f39f99035a87ab11ef846ef0a31bc1a4074b` completed GitHub Actions run `49097631401` successfully.
+
+Verified outputs from artifact `DRAMA1OCT`:
+- `PolyendTracker_DRAMA1OCT.ptf` — 2,592,593 bytes (Original Tracker OG).
+- `TrackerPlus_DRAMA1OCT.ptf` — 4,764,763 bytes.
+- `TrackerMini_DRAMA1OCT.ptf` — 4,849,574 bytes.
+
+The artifact ZIP was downloaded and inspected; all three files are present. This verifies compilation and packaging, not boot or audio behavior on physical hardware.
+
+The linker summary for the Original Tracker target reports:
+- FLASH: 915,196 / 1,048,576 bytes (87.28%).
+- RAM: 174,076 / 262,144 bytes (66.40%).
+- EXTERNAL_RAM: 15,563,328 / 16,777,216 bytes (92.76%).
+
+This is the actual linked occupancy for Build 100 and supersedes estimates based only on source-level allocations. It leaves approximately 1,213,888 bytes in the nominal external-RAM linker window, before considering runtime fragmentation or physical SDRAM validation. The Plus and Mini builds report 99.98% external-RAM linker occupancy; they are not the primary target and must not be treated as evidence of safe headroom for new features on those devices.
+
+Build 100 resolves the earlier compiler/section errors for the current source. The firmware remains a scaffold: no OctaMED UI, MED/MMD importer, OctaMED song persistence, or physical hardware playback test is implemented or claimed. The next development milestone is a bounded MMD1 parser/test fixture using the supplied `worms` module, followed by an importer that maps only verified fields into the native model.

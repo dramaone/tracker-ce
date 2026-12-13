@@ -9,6 +9,8 @@ static constexpr uint32_t kMmdSampleDescriptorSize = 8;
 static constexpr uint32_t kMmdSongHeaderSize = 284;
 static constexpr uint32_t kMmdBlockHeaderSize = 8;
 static constexpr uint32_t kMmdBlockInfoSize = 36;
+static constexpr uint32_t kMmdExpansionHeaderSize = 28;
+static constexpr uint32_t kMmdInstrumentNameSize = 40;
 static constexpr uint32_t kMmdCellSize = 4;
 
 bool rangeIsValid(uint32_t offset, uint32_t length, uint32_t limit)
@@ -87,14 +89,44 @@ bool parseOctamedMmd1(const uint8_t* data,
         !rangeIsValid(sampleArrayOffset, static_cast<uint32_t>(sampleCount) * 4, limit))
         return false;
 
-    if (expansionOffset != 0 && !rangeIsValid(expansionOffset, 4, limit))
-        return false;
+    uint32_t instrumentInfoOffset = 0;
+    uint16_t instrumentInfoCount = 0;
+    uint16_t instrumentInfoEntrySize = 0;
+    if (expansionOffset != 0)
+    {
+        if (!rangeIsValid(expansionOffset, kMmdExpansionHeaderSize, limit))
+            return false;
+
+        instrumentInfoOffset = readBE32(data + expansionOffset + 20);
+        instrumentInfoCount = readBE16(data + expansionOffset + 24);
+        instrumentInfoEntrySize = readBE16(data + expansionOffset + 26);
+
+        if (instrumentInfoCount > OctaMedMmd1Module::kMaxSamples)
+            return false;
+
+        if (instrumentInfoOffset != 0)
+        {
+            if (instrumentInfoEntrySize < kMmdInstrumentNameSize ||
+                !rangeIsValid(instrumentInfoOffset,
+                              static_cast<uint32_t>(instrumentInfoCount) *
+                                instrumentInfoEntrySize,
+                              limit))
+                return false;
+        }
+        else if (instrumentInfoCount != 0)
+        {
+            return false;
+        }
+    }
 
     destination.moduleLength = limit;
     destination.songOffset = songOffset;
     destination.blockArrayOffset = blockArrayOffset;
     destination.sampleArrayOffset = sampleArrayOffset;
     destination.expansionOffset = expansionOffset;
+    destination.instrumentInfoOffset = instrumentInfoOffset;
+    destination.instrumentInfoCount = instrumentInfoCount;
+    destination.instrumentInfoEntrySize = instrumentInfoEntrySize;
     destination.blockCount = blockCount;
     destination.orderLength = orderLength;
     destination.defaultTempo = defaultTempo;
@@ -151,6 +183,7 @@ bool parseOctamedMmd1(const uint8_t* data,
 
     // Instrument payload pointers are optional in OctaMED Pro MMD1 files.
     // When present, validate each pointer and its six-byte instrument header.
+    uint8_t embeddedInstrumentCount = 0;
     if (sampleCount > 0 && sampleArrayOffset != 0)
     {
         for (uint8_t sample = 0; sample < sampleCount; ++sample)
@@ -165,10 +198,13 @@ bool parseOctamedMmd1(const uint8_t* data,
                 const uint32_t payloadLength = readBE32(data + instrumentOffset);
                 if (!rangeIsValid(instrumentOffset + 6, payloadLength, limit))
                     return false;
+
+                ++embeddedInstrumentCount;
             }
         }
     }
 
+    destination.embeddedInstrumentCount = embeddedInstrumentCount;
     destination.trackCount = widestBlock;
     return true;
 }
@@ -247,5 +283,42 @@ bool expandOctamedMmd1Order(const OctaMedMmd1Module& module,
         }
     }
 
+    return true;
+}
+
+
+bool readOctamedMmd1InstrumentName(const uint8_t* data,
+                                   uint32_t dataLength,
+                                   const OctaMedMmd1Module& module,
+                                   uint8_t instrumentIndex,
+                                   char* destination,
+                                   uint8_t destinationCapacity)
+{
+    if (destination == nullptr || destinationCapacity == 0)
+        return false;
+
+    destination[0] = '\0';
+    if (data == nullptr || module.moduleLength > dataLength ||
+        module.instrumentInfoOffset == 0 ||
+        instrumentIndex >= module.instrumentInfoCount ||
+        module.instrumentInfoEntrySize < kMmdInstrumentNameSize)
+        return false;
+
+    const uint32_t nameOffset =
+      module.instrumentInfoOffset +
+      (static_cast<uint32_t>(instrumentIndex) * module.instrumentInfoEntrySize);
+
+    if (!rangeIsValid(nameOffset, kMmdInstrumentNameSize, module.moduleLength))
+        return false;
+
+    const uint8_t* name = data + nameOffset;
+    uint8_t length = 0;
+    while (length < kMmdInstrumentNameSize && name[length] != 0)
+        ++length;
+
+    const uint8_t copyLength =
+      length < destinationCapacity - 1 ? length : destinationCapacity - 1;
+    memcpy(destination, name, copyLength);
+    destination[copyLength] = '\0';
     return true;
 }

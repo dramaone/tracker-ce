@@ -39,11 +39,11 @@ else
   FW_BETA     := $(ORIGINAL_VER_BETA)
 endif
 
-FW_VERSION_DEFINES := -DFW_EDITION_NAME='\"$(EDITION_NAME)\"' \
+FW_VERSION_DEFINES := -DFW_EDITION_NAME=\"DRAMA1\ OCT\" \
                       -DFW_VER_MAJOR=$(FW_VER_1) \
                       -DFW_VER_MINOR=$(FW_VER_2) \
                       -DFW_VER_PATCH=$(FW_VER_3) \
                       -DFW_VER_BETA=$(FW_BETA)
 
 BUILD_ID_STR           := $(BUILD_TAG)
-DEFAULT_TARGET_POSTFIX := $(EDITION_NAME)_$(FW_VER_1).$(FW_VER_2).$(FW_VER_3)
+DEFAULT_TARGET_POSTFIX := DRAMA1OCT_$(FW_VER_1).$(FW_VER_2).$(FW_VER_3)

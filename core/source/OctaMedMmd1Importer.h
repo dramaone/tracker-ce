@@ -61,3 +61,17 @@ bool readOctamedMmd1Cell(const uint8_t* data,
                          uint16_t row,
                          uint16_t track,
                          OctaMedMmd1Cell& destination);
+
+struct OctaMedMmd1OrderSegment
+{
+    uint8_t blockIndex;
+    uint16_t firstRow;
+    uint16_t rowCount;
+};
+
+// Expand the MMD1 order into Tracker-sized chunks. Blocks longer than 128
+// rows become consecutive segments; the caller supplies the bounded output.
+bool expandOctamedMmd1Order(const OctaMedMmd1Module& module,
+                            OctaMedMmd1OrderSegment* destination,
+                            uint16_t destinationCapacity,
+                            uint16_t& destinationCount);

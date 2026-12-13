@@ -434,3 +434,14 @@ A new bounded, allocation-free MMD1 reader has been added:
 It validates the MMD1 signature, header pointers, song header, order list, block pointer table, MMD1 block geometry, optional block-info pointers and optional instrument-header pointers. It exposes a bounded four-byte cell reader that masks the reserved high bits from note and instrument fields. The parser supports the MMD1 four-track geometry found in `worms`, and validates the documented 4/8/12/16-track MMD1 layouts up to 3,200 rows per block.
 
 This is deliberately a parser milestone, not yet a complete song importer. It does not yet convert MMD effect commands, extract/convert instrument sample payloads, split oversized patterns, or build a playable song order. In particular, the 256-row first block cannot fit directly into the current 128-row OctaMED runtime pattern model; the importer must split that block into two 128-row segments and expand its order references before playback. The next check is an Original Tracker CI build of this parser, followed by a host-side parser test against the extracted `worms` bytes.
+
+
+### MMD1 order segmentation
+
+The importer now also exposes `expandOctamedMmd1Order()`. It expands each original order entry into caller-owned segments of at most 128 rows, without allocating memory. A 256-row block becomes two consecutive 128-row segments; a 64-row block remains one segment.
+
+For the supplied `worms` test module, the expected expanded arrangement is 37 segments from the original 36 order entries. This gives the later song importer a way to retain the complete 256-row opening block while feeding the existing 128-row native pattern model.
+
+A host-side harness using the extracted `worms` module bytes confirmed the metadata and segment calculations: 20 blocks, 36 original orders, 37 expanded segments, tempo 79, four tracks, 13 sample slots, and the first block split into rows 0–127 and 128–255. The harness also checked the first cell's raw note/instrument/command/parameter tuple. The firmware CI build separately compiles the actual importer translation unit; full target link and artifact validation are still pending for the latest parser commits.
+
+The MMD1 cell encoding and block geometry were checked against Teijo Kinnunen's MMD format specification: https://github.com/dv1/ion_player/blob/master/extern/uade-2.13/amigasrc/players/med/MMD_FileFormat.doc. The implementation reads the four-byte cell fields but deliberately does not translate command bytes yet. Effect mapping must be implemented and tested before the imported song can be described as musically faithful.

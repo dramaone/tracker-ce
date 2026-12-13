@@ -31,10 +31,10 @@ Do not change the existing project-file structures or their version numbers in t
 
 ## First playable milestone
 
-Build a minimal eight-channel sample tracker with:
+Build a minimal four-channel OctaMED sample tracker with:
 
 1. A dedicated song/pattern screen.
-2. Eight visible sample channels.
+2. Four visible OctaMED audio channels.
 3. A compact note-entry grid with note, sample/instrument and volume.
 4. Pattern length and tempo controls.
 5. Per-channel mute.
@@ -56,7 +56,7 @@ The first milestone deliberately excludes stereo mixing, a full Amiga compatibil
 **Exit condition:** a reproducible baseline build and a verified map of the existing note-to-audio path.
 
 ### Phase 1 — Data model and playback proof
-- Define a compact, fixed-capacity song model for eight channels.
+- Define a compact, fixed-capacity song model for four OctaMED audio channels.
 - Use fixed-size storage and bounded operations; avoid heap allocation in the audio callback.
 - Define explicit limits for patterns, rows, sample references and song order.
 - Implement a conversion/dispatch layer that schedules notes through the existing sequencer and sample playback facilities.
@@ -70,7 +70,7 @@ The first milestone deliberately excludes stereo mixing, a full Amiga compatibil
 - Add pattern selection, song order, tempo and mute.
 - Keep drawing bounded and avoid expensive redraws during playback.
 
-**Exit condition:** a user can create and play a short eight-channel song on hardware.
+**Exit condition:** a user can create and play a short four-channel OctaMED song on hardware.
 
 ### Phase 3 — Musical workflow
 - Add copy/paste, pattern duplication, song order editing and useful keyboard/pad shortcuts.
@@ -101,7 +101,7 @@ The first milestone deliberately excludes stereo mixing, a full Amiga compatibil
 ## Risks to resolve early
 
 1. **Audio scheduling:** determine the safest existing API for scheduling note events without fighting the stock sequencer.
-2. **Voice allocation:** the engine has eight audio voices, so the eight sample channels must be mapped carefully; overlapping notes and release tails need explicit policy.
+2. **Voice allocation:** the engine has eight audio voices, so the four OctaMED audio channels must be mapped carefully; overlapping notes and release tails need explicit policy.
 3. **Memory:** measure the actual MK66 build map and external-memory allocator before choosing song/pattern capacities.
 4. **UI controls:** the original hardware's limited controls make a dedicated workflow possible, but navigation must be designed around real button/encoder behavior.
 5. **Persistence:** existing project formats are versioned and widely used. Experimental song data must not corrupt or silently rewrite ordinary projects.
@@ -481,3 +481,16 @@ The command meanings were cross-checked against OpenMPT's independently implemen
 - Sample offset is not the same as a generic sample-slice selection; no substitution is made.
 
 This audit corrects the scope of the earlier parser milestone: the MMD1 reader extracts command bytes, but does not yet map effects into Tracker FX slots or reproduce their sound. References: [OpenMPT MED loader](https://github.com/OpenMPT/OpenMPT/blob/master/soundlib/Load_med.cpp) and [Teijo Kinnunen's MMD format specification](https://github.com/dv1/ion_player/blob/master/extern/uade-2.13/amigasrc/players/med/MMD_FileFormat.doc).
+
+
+## Four-channel correction (2026-12-13)
+
+The target workflow and the supplied `worms` MMD1 test module use four OctaMED audio channels. The earlier eight-channel model was incorrect for this project and has been corrected in source:
+
+- `OctaMedPattern::kChannelCount` is now 4.
+- The compact step grid is now 4 × 128 rows (3,584 bytes), half the previous eight-channel allocation.
+- Translation maps OctaMED channels 0–3 to Tracker sample tracks 0–3.
+- Tracker sample tracks 4–7 and all MIDI tracks are explicitly cleared and remain empty.
+- The MMD1 parser's broader 4/8/12/16-track validation remains format-level parsing support; it does not mean this four-channel OctaMED workflow should display or import extra audio channels as active channels.
+
+This is a source correction committed on `drama1-oct-v21`. It still requires the Original Tracker OG CI build and hardware test. The next importer work must populate only four OctaMED channels, retain raw effect bytes until mappings are verified, and keep the 256-row `worms` block split into two 128-row order segments.

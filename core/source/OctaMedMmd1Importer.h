@@ -26,6 +26,9 @@ struct OctaMedMmd1Module
     uint32_t blockArrayOffset;
     uint32_t sampleArrayOffset;
     uint32_t expansionOffset;
+    uint32_t instrumentInfoOffset;
+    uint16_t instrumentInfoEntrySize;
+    uint16_t instrumentInfoCount;
     uint16_t blockCount;
     uint16_t orderLength;
     uint16_t defaultTempo;
@@ -33,6 +36,7 @@ struct OctaMedMmd1Module
     uint8_t flags2;
     uint8_t tempo2;
     uint8_t sampleCount;
+    uint8_t embeddedInstrumentCount;
     uint8_t trackCount;
     uint8_t orders[kMaxOrders];
     Block blocks[kMaxBlocks];
@@ -75,3 +79,12 @@ bool expandOctamedMmd1Order(const OctaMedMmd1Module& module,
                             OctaMedMmd1OrderSegment* destination,
                             uint16_t destinationCapacity,
                             uint16_t& destinationCount);
+
+ // Copy a null-terminated instrument label into caller-owned storage.
+ // Returns false when the module has no name for this instrument slot.
+bool readOctamedMmd1InstrumentName(const uint8_t* data,
+                                   uint32_t dataLength,
+                                   const OctaMedMmd1Module& module,
+                                   uint8_t instrumentIndex,
+                                   char* destination,
+                                   uint8_t destinationCapacity);

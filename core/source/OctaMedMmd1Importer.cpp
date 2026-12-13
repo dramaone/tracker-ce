@@ -56,6 +56,10 @@ bool parseOctamedMmd1(const uint8_t* data,
 
     // MMD0/MMD1 keep 63 eight-byte instrument descriptors immediately
     // before the common 284-byte song header.
+    if (songOffset > UINT32_MAX -
+                         (OctaMedMmd1Module::kMaxSamples * kMmdSampleDescriptorSize))
+        return false;
+
     const uint32_t songHeaderOffset =
       songOffset + (OctaMedMmd1Module::kMaxSamples * kMmdSampleDescriptorSize);
 
@@ -153,8 +157,15 @@ bool parseOctamedMmd1(const uint8_t* data,
         {
             const uint32_t instrumentOffset =
               readBE32(data + sampleArrayOffset + (static_cast<uint32_t>(sample) * 4));
-            if (instrumentOffset != 0 && !rangeIsValid(instrumentOffset, 6, limit))
-                return false;
+            if (instrumentOffset != 0)
+            {
+                if (!rangeIsValid(instrumentOffset, 6, limit))
+                    return false;
+
+                const uint32_t payloadLength = readBE32(data + instrumentOffset);
+                if (!rangeIsValid(instrumentOffset + 6, payloadLength, limit))
+                    return false;
+            }
         }
     }
 

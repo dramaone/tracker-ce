@@ -322,3 +322,43 @@ bool readOctamedMmd1InstrumentName(const uint8_t* data,
     destination[copyLength] = '\0';
     return true;
 }
+
+
+bool readOctamedMmd1PatternSegment(const uint8_t* data,
+                                   uint32_t dataLength,
+                                   const OctaMedMmd1Module& module,
+                                   const OctaMedMmd1OrderSegment& segment,
+                                   OctaMedMmd1PatternData& destination)
+{
+    memset(&destination, 0, sizeof(destination));
+
+    if (data == nullptr || module.moduleLength > dataLength ||
+        segment.blockIndex >= module.blockCount ||
+        segment.rowCount == 0 || segment.rowCount > OctaMedMmd1PatternData::kRows)
+        return false;
+
+    const OctaMedMmd1Module::Block& block = module.blocks[segment.blockIndex];
+    if (block.tracks != OctaMedMmd1PatternData::kChannels ||
+        segment.firstRow >= block.rows ||
+        segment.rowCount > block.rows - segment.firstRow)
+        return false;
+
+    for (uint16_t row = 0; row < segment.rowCount; ++row)
+    {
+        for (uint8_t channel = 0; channel < OctaMedMmd1PatternData::kChannels; ++channel)
+        {
+            if (!readOctamedMmd1Cell(data, dataLength, module,
+                                     segment.blockIndex,
+                                     static_cast<uint16_t>(segment.firstRow + row),
+                                     channel,
+                                     destination.cell[channel][row]))
+            {
+                memset(&destination, 0, sizeof(destination));
+                return false;
+            }
+        }
+    }
+
+    destination.rowCount = segment.rowCount;
+    return true;
+}

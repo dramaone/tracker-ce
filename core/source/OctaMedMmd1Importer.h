@@ -88,3 +88,23 @@ bool readOctamedMmd1InstrumentName(const uint8_t* data,
                                    uint8_t instrumentIndex,
                                    char* destination,
                                    uint8_t destinationCapacity);
+
+
+// Lossless four-channel row window for the native OctaMED import pipeline.
+// MED note/command bytes are deliberately retained verbatim here; conversion
+// to Tracker note numbers and native FX is a separate, verified step.
+struct OctaMedMmd1PatternData
+{
+    static constexpr uint8_t kChannels = 4;
+    static constexpr uint16_t kRows = 128;
+    uint16_t rowCount;
+    OctaMedMmd1Cell cell[kChannels][kRows];
+};
+
+// Read one expanded order segment into a fixed-size raw pattern window.
+// Rejects non-four-track blocks rather than silently dropping channels.
+bool readOctamedMmd1PatternSegment(const uint8_t* data,
+                                   uint32_t dataLength,
+                                   const OctaMedMmd1Module& module,
+                                   const OctaMedMmd1OrderSegment& segment,
+                                   OctaMedMmd1PatternData& destination);

@@ -204,3 +204,48 @@ bool readOctamedMmd1Cell(const uint8_t* data,
     destination.parameter = cell[3];
     return true;
 }
+
+
+bool expandOctamedMmd1Order(const OctaMedMmd1Module& module,
+                            OctaMedMmd1OrderSegment* destination,
+                            uint16_t destinationCapacity,
+                            uint16_t& destinationCount)
+{
+    destinationCount = 0;
+
+    if (destination == nullptr || module.blockCount == 0 ||
+        module.blockCount > OctaMedMmd1Module::kMaxBlocks ||
+        module.orderLength == 0 ||
+        module.orderLength > OctaMedMmd1Module::kMaxOrders)
+        return false;
+
+    for (uint16_t order = 0; order < module.orderLength; ++order)
+    {
+        const uint8_t blockIndex = module.orders[order];
+        if (blockIndex >= module.blockCount)
+            return false;
+
+        const uint16_t blockRows = module.blocks[blockIndex].rows;
+        if (blockRows == 0 || blockRows > OctaMedMmd1Module::kMaxRows)
+            return false;
+
+        for (uint16_t firstRow = 0; firstRow < blockRows; firstRow += 128)
+        {
+            if (destinationCount >= destinationCapacity)
+            {
+                destinationCount = 0;
+                return false;
+            }
+
+            const uint16_t remainingRows = static_cast<uint16_t>(blockRows - firstRow);
+            const uint16_t segmentRows = remainingRows > 128 ? 128 : remainingRows;
+
+            destination[destinationCount].blockIndex = blockIndex;
+            destination[destinationCount].firstRow = firstRow;
+            destination[destinationCount].rowCount = segmentRows;
+            ++destinationCount;
+        }
+    }
+
+    return true;
+}

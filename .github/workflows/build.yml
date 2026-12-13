@@ -6,7 +6,7 @@ on:
     branches: [ main ]
     tags: [ 'v*' ]
   pull_request:
-    branches: [ main, feature/drama1-usb-mass-storage ]
+    branches: [ main, drama1-oct-v21-ci-base ]
   workflow_dispatch:
 
 permissions:

@@ -257,7 +257,7 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 {
     assert(row < kAllTracks);
 
-    strPattern::strTrack& patternRow = currentPattern->track[row];
+    strPattern::strTrack& patternRow = getPlaybackPattern()->track[row];
     strPlayer::strPlayerTrack& playerRow = player.track[row];
 
     strPlayer::strPlayerTrack::strSendStep& stepToSend = player.track[row].stepToSend;
@@ -357,7 +357,8 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
         bool isLastStepInSelectionMode =
           player.selectionModeLooped && playerRow.actual_pos == player.selectionModeLastStep;
 
-        if ((isLastStepInPattern || isLastStepInSelectionMode) &&
+        if (!isPlaybackPatternOverrideActive() &&
+            (isLastStepInPattern || isLastStepInSelectionMode) &&
             player.sequencialSwitch_isArmed > 0)
         {
             if (player.sequencialSwitch_pattern > 0)
@@ -366,7 +367,8 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                 player.sequencialSwitch_loaded = true;
             }
         }
-        else if (((playerRow.actual_pos == patternRow.length)) && player.songMode)
+        else if (!isPlaybackPatternOverrideActive() &&
+                 ((playerRow.actual_pos == patternRow.length)) && player.songMode)
         {
             loadNextPattern(newFileManager.getNextSongPattern());
         }
@@ -778,7 +780,7 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             }
         }
 
-        if (setBreakPattern && player.songMode)
+        if (setBreakPattern && player.songMode && !isPlaybackPatternOverrideActive())
         {
             loadNextPattern(newFileManager.getNextSongPattern());
         }
@@ -1348,6 +1350,8 @@ AUDIO_CORE_RAM void Sequencer::play(uint8_t fromPos)
 
 void Sequencer::playSelection(bool looped) // potrzebuje aktualnego zaznaczenia
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.isPlay && !player.selectionMode)
         return;
 
@@ -1421,6 +1425,8 @@ void Sequencer::playPattern()
 
 AUDIO_CORE_RAM void Sequencer::playPattern(uint8_t fromPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.songMode = 0;
     play(fromPos);
 }
@@ -1432,6 +1438,8 @@ void Sequencer::playSong(void)
 
 void Sequencer::playSongFromPosition(uint8_t fromPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     uint8_t patternToStart = newFileManager.getSongPattern(fromPos);
     uint8_t currentPatternIdx = mtProject.values.actualPattern;
 
@@ -1456,6 +1464,8 @@ void Sequencer::playSongFromPosition(uint8_t fromPos)
 
 void Sequencer::loopCurrentPattern(uint8_t songPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.isPlay == 0)
     {
         playSongFromPosition(songPos);
@@ -1469,6 +1479,8 @@ void Sequencer::loopCurrentPattern(uint8_t songPos)
 
 void Sequencer::continueSong(uint8_t songPos)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.isPlay == 0)
     {
         playSongFromPosition(songPos);
@@ -1551,6 +1563,14 @@ void Sequencer::stop(void)
 
 void Sequencer::stop(StopContext context)
 {
+    const bool stoppingPlaybackOverride = isPlaybackPatternOverrideActive();
+    void (*savedPatternEndCallback)(void) = nullptr;
+    if (stoppingPlaybackOverride)
+    {
+        savedPatternEndCallback = player.onPatternOrSelectionEnd;
+        player.onPatternOrSelectionEnd = nullCallback;
+    }
+
     LOG("sequencer stop");
 
     songTimer.stop();
@@ -1618,6 +1638,13 @@ void Sequencer::stop(StopContext context)
     {
         player.track[trackIdx].stepSent.note = STEP_NOTE_EMPTY;
     }
+
+    if (stoppingPlaybackOverride)
+    {
+        player.onPatternOrSelectionEnd = savedPatternEndCallback;
+        playbackPatternOverrideActive = false;
+        restorePlaybackOverrideCallbacks();
+    }
 }
 
 void Sequencer::reloadPatternAfterStop()
@@ -1675,6 +1702,8 @@ void Sequencer::startRecOnExtClk_Reset(void)
 }
 void Sequencer::recStart(void)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.isREC = 1;
     stopAllOpenNotes();
 
@@ -1713,6 +1742,8 @@ void Sequencer::showPreRollPopup()
 
 void Sequencer::recEnable(bool enable)
 {
+    if (enable && isPlaybackPatternOverrideActive())
+        return;
     player.isREC = enable;
     if (!enable)
     {
@@ -1731,7 +1762,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
 
     int8_t playMode = PLAYMODE_FORWARD;
     // length => lastStepIndex
-    uint8_t trackLength = currentPattern->track[0].length;
+    uint8_t trackLength = getPlaybackPattern()->track[0].length;
 
     if (row == kAllTracks - 1) // operacje dla ostatniego
     {
@@ -1754,13 +1785,13 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         }
     }
 
-    if (player.performanceMode && isPerformanceTrack(row))
+    if (!isPlaybackPatternOverrideActive() && player.performanceMode && isPerformanceTrack(row))
     {
         playMode = player.track[row].performancePlayMode;
         trackLength = player.performance.trackLength[row];
     }
 
-    if (player.performance.patternLength > -1)
+    if (!isPlaybackPatternOverrideActive() && player.performance.patternLength > -1)
     {
         trackLength = player.performance.patternLength;
     }
@@ -1916,36 +1947,39 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         bool patternSwitched = false;
         player.breakPattern = 0;
 
-        if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
+        if (!isPlaybackPatternOverrideActive())
         {
-            player.songMode = 0;
-
-            reset_actual_pos();
-            switchRamPatternsNow();
-            patternSwitched = true;
-
-            sequencialSwitch_Reset();
-        }
-        else if (player.songMode)
-        {
-            isNextPatternAvailable = newFileManager.switchNextPatternInSong();
-
-            reset_actual_pos();
-            switchRamPatternsNow();
-            patternSwitched = true;
-
-            if (player.performanceMode)
+            if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
             {
-                for (uint8_t a = 0; a < kPerformanceTracks; a++)
+                player.songMode = 0;
+
+                reset_actual_pos();
+                switchRamPatternsNow();
+                patternSwitched = true;
+
+                sequencialSwitch_Reset();
+            }
+            else if (player.songMode)
+            {
+                isNextPatternAvailable = newFileManager.switchNextPatternInSong();
+
+                reset_actual_pos();
+                switchRamPatternsNow();
+                patternSwitched = true;
+
+                if (player.performanceMode)
                 {
-                    player.performance.trackLength[a] = getActualPattern()->track[0].length;
+                    for (uint8_t a = 0; a < kPerformanceTracks; a++)
+                    {
+                        player.performance.trackLength[a] = getActualPattern()->track[0].length;
+                    }
                 }
             }
-        }
 
-        player.onPatternOrSelectionEnd();
-        if (!isNextPatternAvailable)
-            player.onSongEnd();
+            player.onPatternOrSelectionEnd();
+            if (!isNextPatternAvailable)
+                player.onSongEnd();
+        }
 
         if (patternSwitched && mtInterface.isPerformanceModeScreenActive())
         {
@@ -2185,7 +2219,7 @@ AUDIO_CORE_RAM void Sequencer::reset_actual_pos(uint8_t row, uint8_t delta /* = 
 
     else if (player.track[row].performancePlayMode == PLAYMODE_BACKWARD)
     {
-        player.track[row].actual_pos = currentPattern->track[row].length - delta;
+        player.track[row].actual_pos = getPlaybackPattern()->track[row].length - delta;
     }
 
     else if (player.track[row].performancePlayMode == PLAYMODE_PINGPONG)
@@ -2252,6 +2286,10 @@ float Sequencer::getCurrentTempo()
         if (player.tempoFx.isActive)
         {
             return player.tempoFx.tempo;
+        }
+        else if (isPlaybackPatternOverrideActive())
+        {
+            return playbackPatternOverride->tempoRezerwa;
         }
         else
         {
@@ -2322,7 +2360,7 @@ AUDIO_CORE_RAM void Sequencer::inc_uStepGlobal()
             }
         }
 
-        if (player.globalPos > getPatternLengthWithSel())
+        if (player.globalPos > getPlaybackPatternLengthWithSel())
         {
             player.globalPos = 0;
         }
@@ -2561,6 +2599,8 @@ int8_t Sequencer::volumeToVelocity(int8_t vol)
 
 AUDIO_CORE_RAM void Sequencer::loadNextPattern(uint8_t patternNumber)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     assert(patternNumber > 0);
     newFileManager.loadWorkspacePattern(patternNumber);
 }
@@ -2599,6 +2639,9 @@ AUDIO_CORE_FLASH void Sequencer::handleNoteOn(
   int8_t velocity, // 0-127, historyczna wartosc specjalna -1 jest tozsama z 127
   int16_t source)  // nr pada, jesli midi to source = nuta+100,
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     if (!recVelocity() || velocity < 0)
     {
         velocity = 127;
@@ -2906,6 +2949,9 @@ void Sequencer::handleNoteOff(byte channel, // pochodzenie grida np. GRID_OUTSID
                               [[maybe_unused]] byte velocity,
                               int16_t source) // nr pada, jesli midi to source = nuta+100,
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     strSelection* sel = &selection;
     if (!isSelectionCorrect(sel))
         return;
@@ -3184,6 +3230,8 @@ AUDIO_CORE_RAM void Sequencer::killFxOnSlot(uint8_t row, uint8_t slot)
 
 void Sequencer::enterPerformanceMode()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.performanceMode = 1;
 
     for (uint8_t a = 0; a < kAllTracks; a++)
@@ -3357,6 +3405,8 @@ AUDIO_CORE_RAM uint8_t Sequencer::getInstrumentMidiOffset(uint8_t instrument)
 
 void Sequencer::switchRamPatternsNow()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     cancelFxes();
     std::swap(currentPattern, bufferPattern);
 
@@ -3472,6 +3522,8 @@ uint8_t Sequencer::getMidiInVoiceMode()
 // zmiania wartosc sequencialSwitch, potrzebuje uzbrojenia setReady()
 void Sequencer::sequencialSwitch_changeNextPattern(int8_t delta)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     if (player.sequencialSwitch_pattern == 0)
     {
         player.sequencialSwitch_pattern = mtProject.values.actualPattern;
@@ -3485,11 +3537,15 @@ void Sequencer::sequencialSwitch_changeNextPattern(int8_t delta)
 // uzbraja sequencialSwitch
 void Sequencer::sequencialSwitch_SetReady()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     sequencer.setOnGlobalStep(cbkSequencialSwitch_SetReady);
 }
 
 void Sequencer::sequencialSwitch_SetReadyNow()
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     player.sequencialSwitch_isArmed = true;
 }
 
@@ -3585,12 +3641,17 @@ uint8_t Sequencer::isRenderMode(void)
 
 void Sequencer::handleMidiInSongPosition(uint16_t beats)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
+
     pendingSongPositionBeats = beats;
     hasPendingSongPosition = true;
 }
 
 void Sequencer::handleMidiInStart(bool continuePlay, bool songMode)
 {
+    if (isPlaybackPatternOverrideActive())
+        return;
     // Clock 0 (the first 0xF8 right after Start/Continue) immediately plays step uStep 1..8
     externalClockPulses = 0;
     externalClocksToPlay = 0;

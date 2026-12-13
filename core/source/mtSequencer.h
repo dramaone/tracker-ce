@@ -650,6 +650,92 @@ class Sequencer
     strPattern* getActualPattern() { return currentPattern; }
     strPattern* getBuffPattern() { return bufferPattern; }
 
+    // Register an alternate read-only pattern source for the real-time playback path.
+    // The caller owns the pattern and must keep it alive until it is cleared.
+    bool setPlaybackPatternOverride(strPattern* pattern)
+    {
+        if (pattern == nullptr || pattern == currentPattern || pattern == bufferPattern ||
+            playbackPatternOverride != nullptr || playbackPatternOverrideActive || player.isPlay ||
+            !player.isStop || player.isREC || player.songMode || player.selectionMode ||
+            player.performanceMode || player.reloadPatternAfterStop)
+        {
+            return false;
+        }
+
+        playbackPatternOverride = pattern;
+        return true;
+    }
+
+    bool activatePlaybackPatternOverride()
+    {
+        if (playbackPatternOverride == nullptr || playbackPatternOverrideActive ||
+            player.isPlay || !player.isStop || player.isREC || player.songMode ||
+            player.selectionMode || player.performanceMode || player.reloadPatternAfterStop ||
+            player.sequencialSwitch_isArmed || player.sequencialSwitch_loaded)
+        {
+            return false;
+        }
+
+        saveAndDisablePlaybackOverrideCallbacks();
+        player.swing.setSwing(static_cast<int16_t>(playbackPatternOverride->swingRez));
+        playbackPatternOverrideActive = true;
+        return true;
+    }
+
+    bool deactivatePlaybackPatternOverride()
+    {
+        if (player.isPlay || !player.isStop || player.isREC)
+        {
+            return false;
+        }
+
+        playbackPatternOverrideActive = false;
+        restorePlaybackOverrideCallbacks();
+        return true;
+    }
+
+    bool isPlaybackPatternOverrideActive() const
+    {
+        return playbackPatternOverrideActive && playbackPatternOverride != nullptr;
+    }
+
+    bool startPlaybackPatternOverride(uint8_t fromPos = 0)
+    {
+        if (!isPlaybackPatternOverrideActive() || fromPos >= playbackPatternOverride->track[0].length + 1 ||
+            player.isPlay || !player.isStop || player.isREC || player.songMode ||
+            player.selectionMode || player.performanceMode || player.reloadPatternAfterStop ||
+            player.sequencialSwitch_isArmed || player.sequencialSwitch_loaded)
+        {
+            return false;
+        }
+
+        play(fromPos);
+        return true;
+    }
+
+    bool stopPlaybackPatternOverride()
+    {
+        if (!isPlaybackPatternOverrideActive() || !player.isPlay)
+            return false;
+
+        stop(StopContext::mainLoop);
+        return true;
+    }
+
+    bool clearPlaybackPatternOverride()
+    {
+        if (player.isPlay || !player.isStop || player.isREC || player.songMode ||
+            player.selectionMode || player.performanceMode || player.reloadPatternAfterStop)
+        {
+            return false;
+        }
+
+        playbackPatternOverrideActive = false;
+        restorePlaybackOverrideCallbacks();
+        playbackPatternOverride = nullptr;
+        return true;
+    }
+
     bool isPerformanceTrackChange(uint8_t track)
     {
         return player.track[track].performanceSourcePattern >= 0;
@@ -686,6 +772,9 @@ class Sequencer
 
     uint8_t getPatternLengthWithSel()
     {
+        if (isPlaybackPatternOverrideActive())
+            return getPlaybackPatternLengthWithSel();
+
         if (player.performanceMode)
         {
             if (player.performance.patternLength > -1)
@@ -941,6 +1030,63 @@ class Sequencer
     };
 
   private:
+    // Playback-only source selection. Editing, recording and persistence continue
+    // to use currentPattern directly.
+    strPattern* getPlaybackPattern()
+    {
+        return playbackPatternOverrideActive && playbackPatternOverride != nullptr
+                 ? playbackPatternOverride
+                 : currentPattern;
+    }
+
+    uint8_t getPlaybackPatternLengthWithSel()
+    {
+        if (isPlaybackPatternOverrideActive())
+            return getPlaybackPattern()->track[0].length;
+
+        if (player.performanceMode)
+        {
+            if (player.performance.patternLength > -1)
+                return player.performance.patternLength;
+            return player.performance.trackLength[0];
+        }
+
+        if (player.selectionMode)
+            return player.selectionModeLastStep;
+
+        return getPlaybackPattern()->track[0].length;
+    }
+
+    void saveAndDisablePlaybackOverrideCallbacks()
+    {
+        playbackOverrideSavedPatternEndCallback = player.onPatternOrSelectionEnd;
+        playbackOverrideSavedSongEndCallback = player.onSongEnd;
+        playbackOverrideSavedGlobalStepCallback = player.onGlobalStep;
+        playbackOverrideCallbacksSaved = true;
+
+        player.onPatternOrSelectionEnd = nullCallback;
+        player.onSongEnd = nullCallback;
+        player.onGlobalStep = nullCallback;
+    }
+
+    void restorePlaybackOverrideCallbacks()
+    {
+        if (!playbackOverrideCallbacksSaved)
+            return;
+
+        player.onPatternOrSelectionEnd = playbackOverrideSavedPatternEndCallback;
+        player.onSongEnd = playbackOverrideSavedSongEndCallback;
+        player.onGlobalStep = playbackOverrideSavedGlobalStepCallback;
+        playbackOverrideCallbacksSaved = false;
+    }
+
+    strPattern* playbackPatternOverride = nullptr;
+    bool playbackPatternOverrideActive = false;
+    bool playbackOverrideCallbacksSaved = false;
+    void (*playbackOverrideSavedPatternEndCallback)(void) = nullptr;
+    void (*playbackOverrideSavedSongEndCallback)(void) = nullptr;
+    void (*playbackOverrideSavedGlobalStepCallback)(void) = nullptr;
+
     static constexpr int kTicksInStep = 576;
     static constexpr size_t kExternalTempoCounterSize = 24 * 2;
     static constexpr int kExternalClockPpqn = 24;

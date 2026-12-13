@@ -1032,14 +1032,14 @@ class Sequencer
   private:
     // Playback-only source selection. Editing, recording and persistence continue
     // to use currentPattern directly.
-    AUDIO_CORE_RAM strPattern* getPlaybackPattern()
+    strPattern* getPlaybackPattern()
     {
         return playbackPatternOverrideActive && playbackPatternOverride != nullptr
                  ? playbackPatternOverride
                  : currentPattern;
     }
 
-    AUDIO_CORE_RAM uint8_t getPlaybackPatternLengthWithSel()
+    uint8_t getPlaybackPatternLengthWithSel()
     {
         if (isPlaybackPatternOverrideActive())
             return getPlaybackPattern()->track[0].length;

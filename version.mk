@@ -39,7 +39,7 @@ else
   FW_BETA     := $(ORIGINAL_VER_BETA)
 endif
 
-FW_VERSION_DEFINES := -DFW_EDITION_NAME=\"$(EDITION_NAME)\" \
+FW_VERSION_DEFINES := -DFW_EDITION_NAME='\"$(EDITION_NAME)\"' \
                       -DFW_VER_MAJOR=$(FW_VER_1) \
                       -DFW_VER_MINOR=$(FW_VER_2) \
                       -DFW_VER_PATCH=$(FW_VER_3) \

@@ -47,8 +47,8 @@ bool isValidOctamedPattern(const OctaMedPattern& pattern)
                 step.note > Sequencer::STEP_NOTE_MAX)
                 return false;
 
-            // This first model is strictly eight sample channels. MIDI and
-            // synth instrument indices are not valid sample-player targets.
+            // This model targets four OctaMED audio channels backed by
+            // Tracker sample instruments. MIDI/synth instruments are excluded.
             if (step.instrument >= kSampleInstrumentsCount)
                 return false;
 
@@ -66,8 +66,8 @@ bool translateOctamedPattern(const OctaMedPattern& source,
     if (!isValidOctamedPattern(source))
         return false;
 
-    // Value-initialise the complete Tracker pattern, including the unused
-    // MIDI rows, header and CRC. This is a runtime buffer, not a file image.
+    // Clear the complete runtime pattern first. In particular, Tracker sample
+    // tracks 4..7 and all MIDI tracks must never inherit stale channel data.
     memset(&destination, 0, sizeof(destination));
     destination.tempoRezerwa = source.tempo;
     destination.swingRez = source.swing;

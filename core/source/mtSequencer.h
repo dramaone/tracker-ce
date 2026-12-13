@@ -694,7 +694,7 @@ class Sequencer
         return true;
     }
 
-    AUDIO_CORE_RAM bool isPlaybackPatternOverrideActive() const
+    bool isPlaybackPatternOverrideActive() const
     {
         return playbackPatternOverrideActive && playbackPatternOverride != nullptr;
     }

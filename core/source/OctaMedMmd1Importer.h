@@ -1,0 +1,63 @@
+#pragma once
+
+#include <stdint.h>
+
+// Bounded metadata view of the MMD1 format used by OctaMED Professional.
+// All offsets are relative to the beginning of the supplied module buffer.
+// No allocation is performed; the caller retains ownership of the source data.
+struct OctaMedMmd1Module
+{
+    static constexpr uint16_t kMaxBlocks = 64;
+    static constexpr uint16_t kMaxOrders = 256;
+    static constexpr uint8_t kMaxSamples = 63;
+    static constexpr uint16_t kMaxRows = 3200;
+    static constexpr uint8_t kMaxTracks = 16;
+
+    struct Block
+    {
+        uint32_t offset;
+        uint32_t blockInfoOffset;
+        uint16_t tracks;
+        uint16_t rows;
+    };
+
+    uint32_t moduleLength;
+    uint32_t songOffset;
+    uint32_t blockArrayOffset;
+    uint32_t sampleArrayOffset;
+    uint32_t expansionOffset;
+    uint16_t blockCount;
+    uint16_t orderLength;
+    uint16_t defaultTempo;
+    uint8_t flags;
+    uint8_t flags2;
+    uint8_t tempo2;
+    uint8_t sampleCount;
+    uint8_t trackCount;
+    uint8_t orders[kMaxOrders];
+    Block blocks[kMaxBlocks];
+};
+
+struct OctaMedMmd1Cell
+{
+    uint8_t note;       // 0 = empty, 1 = C-1, 2 = C#1, ...
+    uint8_t instrument; // 0-based MMD instrument index
+    uint8_t command;
+    uint8_t parameter;
+};
+
+// Parse and validate an MMD1 module's first song, block table and order list.
+// The module may have a zero modlen field (as found in some OctaMED Pro files);
+// in that case the supplied buffer length is the validation boundary.
+bool parseOctamedMmd1(const uint8_t* data,
+                      uint32_t dataLength,
+                      OctaMedMmd1Module& destination);
+
+// Read one four-byte MMD1 cell after a successful parse.
+bool readOctamedMmd1Cell(const uint8_t* data,
+                         uint32_t dataLength,
+                         const OctaMedMmd1Module& module,
+                         uint16_t blockIndex,
+                         uint16_t row,
+                         uint16_t track,
+                         OctaMedMmd1Cell& destination);

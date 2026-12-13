@@ -369,3 +369,13 @@ Updated known external allocations for the original MK66 build:
 - **Known total: 14,237,840 bytes (13.578125 MiB).**
 
 The compact OctaMED model plus translated playback buffer require approximately 23,600 additional bytes. The nominal 16 MiB linker window would leave about 1.42 MiB after these known allocations, before any other unaccounted section contributions or alignment. The repository contains no original Tracker board schematic/BOM or explicit SDRAM part-number declaration, so the fitted chip capacity remains unverified. The existing 13.58 MiB source allocation is strong evidence that the firmware is designed to use substantially more than 4 MiB, but is not a substitute for hardware validation or a linker map.
+
+
+## DRAMA1 OCT v21 integration checkpoint (2026-12-13)
+
+- Development is isolated on `drama1-oct-v21`, starting at the verified DRAMA1TEXT021 source commit `b45baaca5d1f2a996a2f0195d5289a26a736d92d`.
+- The original v21 source branch and `main` are unchanged.
+- The native OctaMED playback-source scaffold, compact eight-channel pattern model, translator and playback-owner lifecycle are now ported onto this base.
+- Firmware edition identity is `DRAMA1 OCT`; the test artifact identifier is `DRAMA1OCT`.
+- CI is being run against the original MK66 target. A first compile attempt caught and fixed shell quoting for the edition string; a fresh compile is required to validate the fix and then compile the new OctaMED translation and sequencer changes.
+- This remains a playback foundation only: no user-facing OctaMED screen, MMD/MED file loader, .mti instrument importer, or hardware playback validation is claimed yet.

@@ -413,3 +413,24 @@ The linker summary for the Original Tracker target reports:
 This is the actual linked occupancy for Build 100 and supersedes estimates based only on source-level allocations. It leaves approximately 1,213,888 bytes in the nominal external-RAM linker window, before considering runtime fragmentation or physical SDRAM validation. The Plus and Mini builds report 99.98% external-RAM linker occupancy; they are not the primary target and must not be treated as evidence of safe headroom for new features on those devices.
 
 Build 100 resolves the earlier compiler/section errors for the current source. The firmware remains a scaffold: no OctaMED UI, MED/MMD importer, OctaMED song persistence, or physical hardware playback test is implemented or claimed. The next development milestone is a bounded MMD1 parser/test fixture using the supplied `worms` module, followed by an importer that maps only verified fields into the native model.
+
+
+## First MMD1 importer milestone (2026-12-13)
+
+The supplied Disk 1 `worms` file has now been extracted from the Amiga FFS image with the correct data-block ordering and inspected as a real MMD1 module. Its file begins with the `MMD1` signature and is 70,144 bytes. The module's `modlen` field is zero, so a safe reader must use the supplied buffer length as its boundary rather than assuming that field is always populated.
+
+Verified metadata from this exact test module:
+- Song pointer: 52; block pointer table: 24,724; instrument pointer table: 840; expansion pointer: 25,490.
+- First song: 20 stored blocks and 36 order entries.
+- Default tempo: 79; 13 instruments; widest block: four tracks.
+- Block 0 is four tracks by 256 rows; the other 19 blocks are four tracks by 64 rows.
+- The first order entry selects block 0.
+- The first cell in block 0, track 0, row 0 decodes to note 27, instrument index 10, command 0x19, parameter 0x00.
+
+A new bounded, allocation-free MMD1 reader has been added:
+- `core/source/OctaMedMmd1Importer.h`
+- `core/source/OctaMedMmd1Importer.cpp`
+
+It validates the MMD1 signature, header pointers, song header, order list, block pointer table, MMD1 block geometry, optional block-info pointers and optional instrument-header pointers. It exposes a bounded four-byte cell reader that masks the reserved high bits from note and instrument fields. The parser supports the MMD1 four-track geometry found in `worms`, and validates the documented 4/8/12/16-track MMD1 layouts up to 3,200 rows per block.
+
+This is deliberately a parser milestone, not yet a complete song importer. It does not yet convert MMD effect commands, extract/convert instrument sample payloads, split oversized patterns, or build a playable song order. In particular, the 256-row first block cannot fit directly into the current 128-row OctaMED runtime pattern model; the importer must split that block into two 128-row segments and expand its order references before playback. The next check is an Original Tracker CI build of this parser, followed by a host-side parser test against the extracted `worms` bytes.

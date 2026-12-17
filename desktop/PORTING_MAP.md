@@ -54,3 +54,14 @@ The current firmware startup sequence has been inspected directly in `core/sourc
 ### Build-source implications
 
 The existing `core/makefile` gathers the complete firmware source tree by directory and applies Cortex-M compiler flags, `-ffreestanding`, `-fno-rtti` and `-fno-exceptions`. The desktop build must use a curated source list and desktop-safe compile options, while keeping the original firmware source files as the source of truth. Hardware-only modules and platform implementations need to be excluded or adapted based on dependency analysis, not by replacing tracker/sample functionality.
+
+
+## First desktop startup seam implemented
+
+`TrackerImpl::initDesktop(Platform*)` now shares the firmware initialisation path but skips embedded-only power-button registration, LED backlight startup, firmware exporter startup, the physical `mtInterface` editor, and the device display/control update loop. Its background `update()` path continues to service the original engine's sample streams, slice detector, file manager and sequencer. The normal embedded `init()` path remains the default and selects the original device behaviour.
+
+`midiInit()` now tolerates absent UART/USB MIDI ports, which allows the desktop host to supply MIDI separately without inventing fake hardware MIDI devices.
+
+### Desktop service requirements remain
+
+`initDesktop()` is an initialisation seam, not yet a complete standalone desktop runtime. The supplied `Platform` must still provide valid timer, filesystem, CRC, configuration manager, and codec services: the existing audio engine dereferences the codec during startup and initialises sample streaming against the filesystem. Null codec/timer/filesystem pointers are not supported. The firmware audio graph and full source set have not yet been compiled in the desktop target.

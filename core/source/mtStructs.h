@@ -729,7 +729,14 @@ struct strInstrument
         }
     }
 };
+#if defined(PLATFORM_DESKTOP)
+static_assert(sizeof(void*) == 8, "The desktop port currently targets 64-bit hosts");
+static_assert(sizeof(strInstrument) == 392,
+              "Unexpected 64-bit desktop strInstrument ABI; serialized .pti compatibility "
+              "must be handled by the desktop instrument-file adapter");
+#else
 static_assert(sizeof(strInstrument) == 372, "strInstrument size must remain 372 bytes");
+#endif
 
 //----------------------------------------------------------------------------------
 const strInstrument defaultInstrumentParams = {

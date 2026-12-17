@@ -65,3 +65,18 @@ The existing `core/makefile` gathers the complete firmware source tree by direct
 ### Desktop service requirements remain
 
 `initDesktop()` is an initialisation seam, not yet a complete standalone desktop runtime. The supplied `Platform` must still provide valid timer, filesystem, CRC, configuration manager, and codec services: the existing audio engine dereferences the codec during startup and initialises sample streaming against the filesystem. Null codec/timer/filesystem pointers are not supported. The firmware audio graph and full source set have not yet been compiled in the desktop target.
+
+
+### Platform adapter dependency audit (17 December 2026)
+
+The platform interface has now been checked against the engine's direct service calls. The minimum desktop service set is more specific than a general list of hardware interfaces:
+
+- **Timer:** required by elapsed-time helpers, all eight instrument players, MIDI block timing and the audio callback. Implement monotonic millisecond/microsecond readings; do not use a timer that calls back synchronously for scheduled MIDI clock events.
+- **Codec:** `audioEngine::init()` calls `setMasterVolume()` and `enableHardwareProcessor()`; `setInputConfigOutsideRecorderInterfaceModule()` also calls `setInputType()` and `setLineInLevel()`. Runtime volume changes call `setMasterVolume()`. A desktop codec adapter can safely make these hardware-only controls no-ops, but the actual tracker DSP must remain in the firmware audio graph. `mtMasterEnhancer` forwards the codec pointer into its hardware bass/surround/EQ controls, so this path also needs a valid adapter or a carefully separated desktop bypass.
+- **Radio:** on builds without `TRACKER_MINI`, engine input setup calls `radio->enableLineInput(false)`. Supply a valid no-op radio object or make this device-only call conditional for desktop.
+- **USB:** `audioEngine::update()` checks `usb->isAttached()` when USB audio routing is selected. Supply a valid USB service object even if the desktop implementation always reports detached.
+- **Configuration:** the interface is small (`readData(address, data, size)` and `writeData(address, data, size)`). A desktop implementation should persist the same firmware config bytes in the plugin's state/config storage, rather than returning arbitrary uninitialised data.
+- **CRC:** provide the firmware-compatible 32-bit CRC implementation; the sequencer and file manager use it for validation.
+- **Filesystem and sample streaming:** the firmware `FileSystem` interface is much larger than basic file open/read/write. `VoiceStreamManager` uses `enableFastSeek()` to obtain contiguous-sector mapping and calls `readSectorsAsync()`, `pollAsyncRead()` and `waitAsyncRead()` from its stream service. A first desktop adapter must either implement these semantics over host files (including an asynchronous-request state machine and a defined fallback when fast seek is unavailable), or adapt the stream manager at a clear platform boundary. Merely implementing synchronous `std::ifstream` reads while reporting fast-seek success would be incorrect.
+
+The next implementation slice should therefore be the desktop service layer and a testable host-file streaming adapter. The engine must not be initialised with null services, and the first full-core build should be attempted only after the service interfaces and source dependencies are represented in CMake. This is still porting the existing firmware engine; it is not a replacement sampler or a newly written tracker.

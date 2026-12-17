@@ -4,6 +4,7 @@ project(DRAMA1DesktopAudioBridge LANGUAGES CXX)
 add_library(drama1_audio_bridge
     audio/FixedBlockAudioBridge.cpp
     platform/DesktopFileSystem.cpp
+    platform/DesktopPlatform.cpp
 )
 target_include_directories(drama1_audio_bridge PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/audio

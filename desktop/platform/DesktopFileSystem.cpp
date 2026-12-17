@@ -70,7 +70,13 @@ std::tuple<bool, FileSystem::FileHandle> DesktopFileSystem::openFile(const char*
     std::ios::openmode flags = std::ios::binary;
     switch (mode) {
         case kRead: flags |= std::ios::in; break;
-        case kWriteOpen: flags |= std::ios::in | std::ios::out; break;
+        case kWriteOpen:
+            flags |= std::ios::in | std::ios::out;
+            if (!std::filesystem::exists(h->path)) {
+                std::ofstream create(h->path, std::ios::binary);
+                create.close();
+            }
+            break;
         case kWriteAppend: flags |= std::ios::out | std::ios::app; break;
         case kWriteCreateNew: flags |= std::ios::out | std::ios::trunc; break;
     }
@@ -238,6 +244,7 @@ int DesktopFileSystem::createFilesList(const char* path, uint8_t startLine, char
                     if (!childEc && matchesFilter(child.path(), folderSizeFilter)) ++childCount;
                 if (childCount > maxFilesInSubdir) {
                     delete list[n]; list[n] = nullptr;
+                    memoryUsed -= static_cast<uint32_t>(len);
                     uint32_t offset = 0;
                     while (childCount > 0 && n < listLength - 1) {
                         const int last = static_cast<int>(offset + maxFilesInSubdir);
@@ -283,7 +290,7 @@ void DesktopFileSystem::listDirContents(const char* path, DirContentType type,
         if (filter && !filter(name.c_str())) continue;
         const int prefix = isDir ? 1 : 0;
         const int bytes = static_cast<int>(name.size()) + prefix + 1;
-        if (static_cast<int>(name.size()) + prefix > maxLen || used + bytes > bufferSize) continue;
+        if (static_cast<int>(name.size()) + prefix + 1 > maxLen || used + bytes > bufferSize) break;
         fileList[count] = names + used;
         if (isDir) names[used++] = '/';
         std::memcpy(names + used, name.c_str(), name.size() + 1);

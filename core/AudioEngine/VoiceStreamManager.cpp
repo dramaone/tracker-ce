@@ -3,6 +3,12 @@
 #include "log.h"
 #include <string.h>
 
+#ifdef _MSC_VER
+#define DRAMA1_ALIGNED(n) __declspec(align(n))
+#else
+#define DRAMA1_ALIGNED(n) __attribute__((aligned(n)))
+#endif
+
 extern strMtProject mtProject;
 
 VoiceStreamManager voiceStreamManager;
@@ -12,19 +18,19 @@ static constexpr uint32_t kStagingBufferBytes =
   (VoiceStreamManager::kChunkFrames * sizeof(int16_t)) + (2 * kSectorSize);
 
 __NOINIT(EXTERNAL_RAM)
-__attribute__((aligned(32))) static int16_t
+DRAMA1_ALIGNED(32) static int16_t
   s_voiceRingBuffers[VoiceStreamManager::kVoiceCount][VoiceStreamManager::kMaxChannels]
                     [VoiceStreamManager::kRingFrames];
 
 __NOINIT(EXTERNAL_RAM)
-__attribute__((aligned(32))) static int16_t
+DRAMA1_ALIGNED(32) static int16_t
   s_voiceLoopWrapBuffers[VoiceStreamManager::kVoiceCount][VoiceStreamManager::kMaxChannels]
                         [VoiceStreamManager::kLoopWrapFrames];
 
 #ifdef PLATFORM_IMX
 __NOINIT(EXTERNAL_RAM)
 #endif
-__attribute__((aligned(32))) static uint8_t s_dmaStagingBuffer[kStagingBufferBytes];
+DRAMA1_ALIGNED(32) static uint8_t s_dmaStagingBuffer[kStagingBufferBytes];
 
 __NOINIT(EXTERNAL_RAM)
 static char s_instrumentStreamPaths[VoiceStreamManager::kMaxInstruments][256];

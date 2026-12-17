@@ -47,7 +47,10 @@ void midiInit(UartMidi* uartMidi, UsbMidi* usbMidi)
     uartMidiReceiveActions.songPosition = handleJackSongPosition;
     uartMidiReceiveActions.continueMessage = receiveJackContinue;
     uartMidiReceiveActions.controlChange = handleJackControlChange;
-    uartMidi->setReceiveActions(&uartMidiReceiveActions);
+    if (uartMidi != nullptr)
+    {
+        uartMidi->setReceiveActions(&uartMidiReceiveActions);
+    }
 
     // usb
     UsbMidi::MidiReceiveActions usbMidiReceiveActions;
@@ -57,7 +60,10 @@ void midiInit(UartMidi* uartMidi, UsbMidi* usbMidi)
     usbMidiReceiveActions.songPosition = handleUsbSongPosition;
     usbMidiReceiveActions.controlChange = handleUSBControlChange;
 
-    usbMidi->setReceiveActions(&usbMidiReceiveActions);
+    if (usbMidi != nullptr)
+    {
+        usbMidi->setReceiveActions(&usbMidiReceiveActions);
+    }
 }
 
 void midiUpdate()

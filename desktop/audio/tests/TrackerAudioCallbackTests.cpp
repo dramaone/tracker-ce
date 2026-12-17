@@ -5,6 +5,7 @@
 #endif
 #include <cassert>
 #include <cstdint>
+#include <type_traits>
 
 namespace
 {
@@ -32,6 +33,9 @@ class FakeTracker final : public Tracker
 };
 } // namespace
 
+static_assert(std::is_same_v<decltype(&drama1::renderTrackerFirmwareBlock),
+                             drama1::desktop::FixedBlockAudioBridge::EngineCallback>);
+
 void runTrackerAudioCallbackTests()
 {
     FakeTracker tracker;
@@ -42,6 +46,17 @@ void runTrackerAudioCallbackTests()
     assert(tracker.calls == 1);
     assert(left[0] == 10 && left[127] == 137);
     assert(right[0] == -10 && right[127] == -137);
+
+    // Exercise the complete host bridge -> firmware callback route.
+    drama1::desktop::FixedBlockAudioBridge bridge;
+    bridge.prepare(44117.64706, 44117.64706);
+    float hostLeft[64]{};
+    float hostRight[64]{};
+    bridge.process(hostLeft, hostRight, 64, &drama1::renderTrackerFirmwareBlock, &tracker);
+    assert(tracker.calls == 2);
+    assert(hostLeft[0] == 10.0f / 32768.0f);
+    assert(hostLeft[63] == 73.0f / 32768.0f);
+    assert(hostRight[0] == -10.0f / 32768.0f);
 
     // Wrong block sizes and missing tracker contexts must never leak stale audio.
     for (int i = 0; i < 16; ++i)

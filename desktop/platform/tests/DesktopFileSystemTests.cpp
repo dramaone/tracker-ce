@@ -36,7 +36,12 @@ int main()
     // Desktop deliberately selects the firmware's blocking file-read path.
     assert(!fs.enableFastSeek(reader, nullptr, 0));
     assert(!fs.readSectorsAsync(nullptr, 0, 1));
-    fs.closeFile(reader);
+    fs.closeFile(reader, false);
+    auto [reopened, reused] = fs.openFile("/Samples/test.raw", FileSystem::kRead, &reader);
+    assert(reopened && reused == reader);
+    assert(fs.readFile(middle, sizeof(middle), reused) == static_cast<int32_t>(sizeof(middle)));
+    assert(middle[0] == -32768 && middle[1] == -12000);
+    fs.closeFile(reused);
 
     assert(fs.exists("/Samples/test.raw"));
     assert(fs.getFileSize("/Samples/test.raw") == source.size() * sizeof(int16_t));

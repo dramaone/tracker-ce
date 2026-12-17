@@ -1,6 +1,8 @@
 #include "DesktopFileSystem.h"
 
 #include <algorithm>
+#include <cctype>
+#include <utility>
 #include <cstring>
 #include <system_error>
 
@@ -92,13 +94,17 @@ int32_t DesktopFileSystem::writeFile(const void* data, size_t bytes, FileHandle 
 bool DesktopFileSystem::seekFileCur(int offset, FileHandle file)
 {
     auto* h = static_cast<Handle*>(file); if (!h || !h->stream) return false;
-    h->stream.clear(); h->stream.seekg(offset, std::ios::cur); h->stream.seekp(offset, std::ios::cur);
+    h->stream.clear();
+    if (h->mode == kRead) h->stream.seekg(offset, std::ios::cur);
+    else h->stream.seekp(offset, std::ios::cur);
     return !h->stream.fail();
 }
 bool DesktopFileSystem::seekFile(uint32_t pos, FileHandle file)
 {
     auto* h = static_cast<Handle*>(file); if (!h || !h->stream) return false;
-    h->stream.clear(); h->stream.seekg(pos, std::ios::beg); h->stream.seekp(pos, std::ios::beg);
+    h->stream.clear();
+    if (h->mode == kRead) h->stream.seekg(pos, std::ios::beg);
+    else h->stream.seekp(pos, std::ios::beg);
     return !h->stream.fail();
 }
 void DesktopFileSystem::closeFile(FileHandle file, bool) { auto* h = static_cast<Handle*>(file); if (h) { h->stream.close(); delete h; } }

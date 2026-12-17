@@ -9,6 +9,7 @@ target_include_directories(drama1_audio_bridge PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
 )
 target_compile_features(drama1_audio_bridge PUBLIC cxx_std_17)
+target_compile_definitions(drama1_audio_bridge PUBLIC PLATFORM_DESKTOP=1)
 
 option(DRAMA1_BUILD_BRIDGE_TESTS "Build standalone audio bridge tests" ON)
 if(DRAMA1_BUILD_BRIDGE_TESTS)

@@ -54,7 +54,11 @@ class Reverb
 
     static constexpr size_t GetBufferSize() { return E::GetSize() * sizeof(uint16_t); }
 
+#if defined(_MSC_VER)
+    __forceinline void Process(int16_t* left, int16_t* right, size_t size)
+#else
     inline __attribute__((always_inline)) void Process(int16_t* left, int16_t* right, size_t size)
+#endif
     {
         // This is the Griesinger topology described in the Dattorro paper
         // (4 AP diffusers on the input, then a loop of 2x 2AP+1Delay).

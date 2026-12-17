@@ -77,9 +77,9 @@ The platform interface has now been checked against the engine's direct service 
 - **USB:** `audioEngine::update()` checks `usb->isAttached()` when USB audio routing is selected. Supply a valid USB service object even if the desktop implementation always reports detached.
 - **Configuration:** the interface is small (`readData(address, data, size)` and `writeData(address, data, size)`). A desktop implementation should persist the same firmware config bytes in the plugin's state/config storage, rather than returning arbitrary uninitialised data.
 - **CRC:** provide the firmware-compatible 32-bit CRC implementation; the sequencer and file manager use it for validation.
-- **Filesystem and sample streaming:** the firmware `FileSystem` interface is much larger than basic file open/read/write. `VoiceStreamManager` uses `enableFastSeek()` to obtain contiguous-sector mapping and calls `readSectorsAsync()`, `pollAsyncRead()` and `waitAsyncRead()` from its stream service. A first desktop adapter must either implement these semantics over host files (including an asynchronous-request state machine and a defined fallback when fast seek is unavailable), or adapt the stream manager at a clear platform boundary. Merely implementing synchronous `std::ifstream` reads while reporting fast-seek success would be incorrect.
+- **Filesystem and sample streaming:** the firmware `FileSystem` interface is much larger than basic file open/read/write. The existing `VoiceStreamManager` has a synchronous fallback when `enableFastSeek()` returns false. The desktop adapter deliberately selects that fallback, implements host file open/seek/read/write and the firmware-facing directory/instrument list operations, and reports sector-based asynchronous reads as unsupported. This preserves the original voice ring-buffer and sample-streaming logic for initial correctness testing; synchronous disk reads are not yet real-time safe.
 
-The next implementation slice should therefore be the desktop service layer and a testable host-file streaming adapter. The engine must not be initialised with null services, and the first full-core build should be attempted only after the service interfaces and source dependencies are represented in CMake. This is still porting the existing firmware engine; it is not a replacement sampler or a newly written tracker.
+The desktop service layer and initial host-file adapter have now been added. The next implementation slice is to compile the actual firmware source closure and resolve the remaining embedded dependencies before attempting the first full-core build. This is still porting the existing firmware engine; it is not a replacement sampler or a newly written tracker.
 
 
 ### Streamed-sample desktop fallback verified (17 December 2026)
@@ -93,3 +93,20 @@ A useful firmware fallback is already present in `VoiceStreamManager`, so the fi
 - This preserves the firmware's streamed playback and ring-buffer logic, although synchronous disk reads can cause audio-thread stalls. It is a correctness-first bring-up path, not the final real-time-safe streaming implementation. Once sample playback is verified, asynchronous background prefetch can be added without changing the tracker/sample model.
 
 This materially narrows the first `DesktopFileSystem` implementation: ordinary host file handles and directory enumeration are required; raw sector translation, cluster mapping and DMA staging are not required for the initial fallback. The existing asynchronous methods can report unsupported/no transfer while `enableFastSeek()` consistently returns false. Never report fast-seek success unless the corresponding LBA translation and sector-read implementation is genuinely valid.
+
+
+### Desktop service and filesystem adapters added (17 December 2026)
+
+The branch now contains:
+
+- `DesktopFileSystem`: host filesystem implementation of the firmware `FileSystem` interface, including reusable file-handle semantics, byte-accurate reads/writes/seeks, WAV and instrument listing, folder listing, and the deliberate `enableFastSeek() == false` fallback.
+- `DesktopTimer`: monotonic host clock for the firmware timer contract.
+- `DesktopCodec` and `DesktopRadio`: valid no-op hardware adapters for device-only codec/radio controls.
+- `DesktopUsb`: valid detached USB service.
+- `DesktopConfigManager`: bounded in-memory configuration bytes for bring-up; this is not yet persistent plugin state.
+- `DesktopCrcCalculator`: the same CRC-32/ADCCP (PKZIP/Ethernet) polynomial, seed and final XOR used by the firmware FastCRC32 implementation.
+- `DesktopPlatform`: supplies the non-null services required by `TrackerImpl::initDesktop()`; physical controls, display, hardware MIDI and USB audio remain host/editor responsibilities.
+
+Desktop CI now compiles the filesystem and platform adapters on Windows and Linux. Tests cover the audio bridge, firmware callback adapter, filesystem read/seek/reusable-handle behaviour, sample/instrument directory listing, config byte storage, and the firmware CRC check vector. The latest directory-listing test run passed on Ubuntu and Windows.
+
+Important limitations: the CI target still builds the desktop adapter/bridge test library only. It does **not** yet compile `Tracker.cpp`, the full original audio graph, JUCE, or a VST3. `DesktopConfigManager` is temporary in-memory storage; production plugin state persistence remains to be connected. The synchronous sample-file fallback can also block the audio thread and will need background prefetch for final real-time reliability.

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <utility>
 #include <cstring>
 #include <system_error>
@@ -128,48 +129,169 @@ bool DesktopFileSystem::isAsyncReadBusy() { return false; }
 
 bool DesktopFileSystem::matchesFilter(const std::filesystem::path& p, enListFileFilter f)
 {
-    if (f == enListFileFilter_all || f == enListFileFilter_folder) return true;
-    auto ext = p.extension().string();
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
-    if (f == enListFileFilter_wave || f == enListFileFilter_wave_inst) return ext == ".wav" || ext == ".wave";
-    if (f == enListFileFilter_firmware) return ext == ".ptf" || ext == ".hex";
-    if (f == enListFileFilter_mod) return ext == ".mod";
-    return false;
+    const std::string name = p.filename().string();
+    if (name.rfind("._", 0) == 0 || name == "__MACOSX") return false;
+    std::error_code ec;
+    const bool isDir = std::filesystem::is_directory(p, ec);
+    if (f == enListFileFilter_all) return true;
+    if (f == enListFileFilter_folder) return isDir;
+    if (isDir) return false;
+    std::string lower = name;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    const auto ends = [&lower](const char* ext) {
+        const std::string suffix(ext);
+        return lower.size() >= suffix.size() &&
+               lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0;
+    };
+    switch (f) {
+        case enListFileFilter_wave: return ends(".wav");
+        case enListFileFilter_wave_inst: return ends(".wav") || ends(".pti");
+        case enListFileFilter_firmware:
+            return (ends(".ptf") && lower.rfind("polyendtrac", 0) == 0) ||
+                   (ends(".hex") && lower.rfind("mt", 0) == 0);
+        case enListFileFilter_mod: return lower.find(".mod") != std::string::npos ||
+                                          lower.find(".it") != std::string::npos;
+        case enListFileFilter_game: return lower.find(".nes") != std::string::npos;
+        default: return false;
+    }
 }
-int DesktopFileSystem::createInstrumentsList(const char* path, char**, uint8_t, uint32_t* sizeOut)
+int DesktopFileSystem::createInstrumentsList(const char* path, char** list,
+                                                uint8_t listLength, uint32_t* sizeOut)
 {
-    if (sizeOut) *sizeOut = 0; return countContainedFiles(path);
+    std::error_code ec;
+    const auto dir = resolve(path);
+    if (!std::filesystem::is_directory(dir, ec)) return kListError;
+    int found = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (ec || !entry.is_regular_file(ec) || !matchesFilter(entry.path(), enListFileFilter_wave_inst))
+            continue;
+        const std::string filename = entry.path().filename().string();
+        if (filename.size() < 6) continue;
+        std::string lower = filename;
+        std::transform(lower.begin(), lower.end(), lower.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        if (lower.size() < 4 || lower.compare(lower.size() - 4, 4, ".pti") != 0) continue;
+        size_t pos = 0;
+        if (!std::isdigit(static_cast<unsigned char>(filename[pos]))) continue;
+        int slot = filename[pos++] - '0';
+        if (pos < filename.size() && std::isdigit(static_cast<unsigned char>(filename[pos])))
+            slot = slot * 10 + filename[pos++] - '0';
+        if (pos >= filename.size() || filename[pos++] != ' ' || slot < 1 || slot > 48) continue;
+        --slot;
+        if (list[slot] != nullptr) continue;
+        const size_t labelLength = filename.size() - pos - 4;
+        list[slot] = new char[labelLength + 1];
+        std::memcpy(list[slot], filename.data() + pos, labelLength);
+        list[slot][labelLength] = 0;
+        if (sizeOut) *sizeOut += static_cast<uint32_t>(entry.file_size(ec));
+        ++found;
+        if (found >= listLength) break;
+    }
+    return found;
 }
 int DesktopFileSystem::countContainedFiles(const char* path)
 {
-    std::error_code ec; int count = 0;
-    if (!std::filesystem::is_directory(resolve(path), ec)) return 0;
-    for (const auto& e : std::filesystem::directory_iterator(resolve(path), ec)) if (e.is_regular_file(ec)) ++count;
+    std::error_code ec;
+    const auto dir = resolve(path);
+    if (!std::filesystem::is_directory(dir, ec)) return 0;
+    int count = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (ec) break;
+        const auto name = entry.path().filename().string();
+        if (name.rfind("._", 0) == 0 || name == "__MACOSX" || name == ".") continue;
+        if (entry.is_directory(ec)) { ++count; continue; }
+        if (entry.is_regular_file(ec) && matchesFilter(entry.path(), enListFileFilter_wave)) ++count;
+    }
     return count;
 }
-int DesktopFileSystem::createFilesList(const char* path, uint8_t, char**, uint8_t, uint16_t,
-                                       enListFileFilter, uint16_t, uint16_t, enListFileFilter)
+int DesktopFileSystem::createFilesList(const char* path, uint8_t startLine, char** list,
+    uint8_t listLength, uint16_t maxUsedMemory, enListFileFilter filter,
+    uint16_t skipCount, uint16_t maxFilesInSubdir, enListFileFilter folderSizeFilter)
 {
-    return countContainedFiles(path);
+    if (!list) return kListError;
+    for (uint8_t i = 0; i < listLength; ++i) {
+        if (list[i]) { delete list[i]; list[i] = nullptr; }
+    }
+    int n = startLine;
+    if (maxUsedMemory < 255) return n;
+    std::error_code ec;
+    const auto dir = resolve(path);
+    if (!std::filesystem::is_directory(dir, ec)) return kListError;
+    uint32_t memoryUsed = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (ec || n >= listLength || memoryUsed > maxUsedMemory - 255) break;
+        if (!matchesFilter(entry.path(), filter)) continue;
+        if (skipCount) { --skipCount; continue; }
+        const std::string name = entry.path().filename().string();
+        const bool isDir = entry.is_directory(ec);
+        size_t len = name.size() + (isDir ? 2 : 1);
+        if (memoryUsed + len > maxUsedMemory) break;
+        list[n] = new char[len];
+        memoryUsed += static_cast<uint32_t>(len);
+        if (isDir) {
+            std::snprintf(list[n], len, "/%s", name.c_str());
+            if (maxFilesInSubdir) {
+                int childCount = 0;
+                std::error_code childEc;
+                for (const auto& child : std::filesystem::directory_iterator(entry.path(), childEc))
+                    if (!childEc && matchesFilter(child.path(), folderSizeFilter)) ++childCount;
+                if (childCount > maxFilesInSubdir) {
+                    delete list[n]; list[n] = nullptr;
+                    uint32_t offset = 0;
+                    while (childCount > 0 && n < listLength - 1) {
+                        const int last = static_cast<int>(offset + maxFilesInSubdir);
+                        const int pageEnd = std::min(childCount, static_cast<int>(maxFilesInSubdir));
+                        const size_t pageLen = name.size() + 20;
+                        if (memoryUsed + pageLen > maxUsedMemory) break;
+                        list[n] = new char[pageLen];
+                        std::snprintf(list[n], pageLen, "/%s (%u-%u)", name.c_str(),
+                                      static_cast<unsigned>(offset + 1),
+                                      static_cast<unsigned>(offset + pageEnd));
+                        memoryUsed += static_cast<uint32_t>(pageLen);
+                        childCount -= pageEnd;
+                        offset += maxFilesInSubdir;
+                        ++n;
+                    }
+                    continue;
+                }
+            }
+        } else {
+            std::memcpy(list[n], name.c_str(), name.size() + 1);
+        }
+        ++n;
+    }
+    return n;
 }
 void DesktopFileSystem::listDirContents(const char* path, DirContentType type,
-    std::function<bool(const char*)> filter, char* names, int bufferSize, int maxLen,
+    std::function<bool(const char* name)> filter, char* names, int bufferSize, int maxLen,
     int& count, char** fileList)
 {
-    count = 0; if (!names || bufferSize <= 0 || maxLen <= 0) return;
-    std::error_code ec; auto dir = resolve(path);
+    const int requested = count;
+    count = 0;
+    if (!names || !fileList || bufferSize <= 0 || maxLen <= 0 || requested <= 0) return;
+    std::error_code ec;
+    const auto dir = resolve(path);
     if (!std::filesystem::is_directory(dir, ec)) return;
-    for (const auto& e : std::filesystem::directory_iterator(dir, ec)) {
-        bool isDir = e.is_directory(ec);
+    int used = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (ec || count >= requested) break;
+        const bool isDir = entry.is_directory(ec);
         if ((type == kFolders) != isDir) continue;
-        auto name = e.path().filename().string();
+        const std::string name = entry.path().filename().string();
+        if (name.rfind("._", 0) == 0 || name == "__MACOSX") continue;
         if (filter && !filter(name.c_str())) continue;
-        if ((count + 1) * maxLen > bufferSize) break;
-        char* slot = names + count * maxLen;
-        std::strncpy(slot, name.c_str(), static_cast<size_t>(maxLen - 1)); slot[maxLen - 1] = 0;
-        if (fileList) fileList[count] = slot;
+        const int prefix = isDir ? 1 : 0;
+        const int bytes = static_cast<int>(name.size()) + prefix + 1;
+        if (static_cast<int>(name.size()) + prefix > maxLen || used + bytes > bufferSize) continue;
+        fileList[count] = names + used;
+        if (isDir) names[used++] = '/';
+        std::memcpy(names + used, name.c_str(), name.size() + 1);
+        used += static_cast<int>(name.size()) + 1;
         ++count;
     }
+    std::sort(fileList, fileList + count,
+              [](const char* a, const char* b) { return a && b ? a < b ? false : std::strcmp(a,b) < 0 : a != nullptr; });
 }
 int DesktopFileSystem::readNbFiles(const char* path) { return countContainedFiles(path); }
 bool DesktopFileSystem::nesDir_open(const char* path)

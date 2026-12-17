@@ -80,3 +80,16 @@ The platform interface has now been checked against the engine's direct service 
 - **Filesystem and sample streaming:** the firmware `FileSystem` interface is much larger than basic file open/read/write. `VoiceStreamManager` uses `enableFastSeek()` to obtain contiguous-sector mapping and calls `readSectorsAsync()`, `pollAsyncRead()` and `waitAsyncRead()` from its stream service. A first desktop adapter must either implement these semantics over host files (including an asynchronous-request state machine and a defined fallback when fast seek is unavailable), or adapt the stream manager at a clear platform boundary. Merely implementing synchronous `std::ifstream` reads while reporting fast-seek success would be incorrect.
 
 The next implementation slice should therefore be the desktop service layer and a testable host-file streaming adapter. The engine must not be initialised with null services, and the first full-core build should be attempted only after the service interfaces and source dependencies are represented in CMake. This is still porting the existing firmware engine; it is not a replacement sampler or a newly written tracker.
+
+
+### Streamed-sample desktop fallback verified (17 December 2026)
+
+A useful firmware fallback is already present in `VoiceStreamManager`, so the first desktop filesystem does **not** need to emulate SD-card DMA/ADMA2 or sector mapping:
+
+- During stream registration, `VoiceStreamManager` calls `enableFastSeek()` and stores its boolean result in `sampleMemory[instrIdx].hasValidClmt`.
+- The voice scheduler checks that flag. If it is false, it calls the existing `fillJobSynchronously()` path instead of attempting the asynchronous sector-read path.
+- `fillJobSynchronously()` uses `readInstrumentFramesBlocking()` to populate the existing voice ring/loop-wrap buffers. That ultimately uses the ordinary `FileSystem` open/seek/read calls.
+- Therefore the desktop filesystem can deliberately return `false` from `enableFastSeek()` and implement the regular file operations correctly. It must also ensure `readFile()` returns the actual byte count (including short reads) and that seeking works for the WAV/sample offsets the firmware supplies.
+- This preserves the firmware's streamed playback and ring-buffer logic, although synchronous disk reads can cause audio-thread stalls. It is a correctness-first bring-up path, not the final real-time-safe streaming implementation. Once sample playback is verified, asynchronous background prefetch can be added without changing the tracker/sample model.
+
+This materially narrows the first `DesktopFileSystem` implementation: ordinary host file handles and directory enumeration are required; raw sector translation, cluster mapping and DMA staging are not required for the initial fallback. The existing asynchronous methods can report unsupported/no transfer while `enableFastSeek()` consistently returns false. Never report fast-seek success unless the corresponding LBA translation and sector-read implementation is genuinely valid.

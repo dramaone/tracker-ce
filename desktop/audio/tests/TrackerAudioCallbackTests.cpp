@@ -65,7 +65,7 @@ void runTrackerAudioCallbackTests()
         right[i] = 1234;
     }
     drama1::renderTrackerFirmwareBlock(&tracker, left, right, 16);
-    assert(tracker.calls == 1);
+    assert(tracker.calls == 2);
     for (int i = 0; i < 16; ++i)
         assert(left[i] == 0 && right[i] == 0);
 

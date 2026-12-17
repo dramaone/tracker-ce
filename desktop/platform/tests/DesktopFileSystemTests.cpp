@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-int main()
+void runDesktopFileSystemTests()
 {
     const auto root = std::filesystem::temp_directory_path() / "drama1_desktop_fs_test";
     std::error_code ec;
@@ -47,5 +47,4 @@ int main()
     assert(fs.getFileSize("/Samples/test.raw") == source.size() * sizeof(int16_t));
 
     std::filesystem::remove_all(root, ec);
-    return 0;
 }

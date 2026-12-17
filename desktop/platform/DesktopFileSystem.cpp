@@ -130,7 +130,7 @@ bool DesktopFileSystem::isAsyncReadBusy() { return false; }
 bool DesktopFileSystem::matchesFilter(const std::filesystem::path& p, enListFileFilter f)
 {
     const std::string name = p.filename().string();
-    if (name.rfind("._", 0) == 0 || name == "__MACOSX") return false;
+    if ((!name.empty() && name[0] == '.') || name == "__MACOSX") return false;
     std::error_code ec;
     const bool isDir = std::filesystem::is_directory(p, ec);
     if (f == enListFileFilter_all) return true;
@@ -199,7 +199,7 @@ int DesktopFileSystem::countContainedFiles(const char* path)
     for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
         if (ec) break;
         const auto name = entry.path().filename().string();
-        if (name.rfind("._", 0) == 0 || name == "__MACOSX" || name == ".") continue;
+        if ((!name.empty() && name[0] == '.') || name == "__MACOSX") continue;
         if (entry.is_directory(ec)) { ++count; continue; }
         if (entry.is_regular_file(ec) && matchesFilter(entry.path(), enListFileFilter_wave)) ++count;
     }
@@ -279,7 +279,7 @@ void DesktopFileSystem::listDirContents(const char* path, DirContentType type,
         const bool isDir = entry.is_directory(ec);
         if ((type == kFolders) != isDir) continue;
         const std::string name = entry.path().filename().string();
-        if (name.rfind("._", 0) == 0 || name == "__MACOSX") continue;
+        if ((!name.empty() && name[0] == '.') || name == "__MACOSX") continue;
         if (filter && !filter(name.c_str())) continue;
         const int prefix = isDir ? 1 : 0;
         const int bytes = static_cast<int>(name.size()) + prefix + 1;
@@ -291,9 +291,22 @@ void DesktopFileSystem::listDirContents(const char* path, DirContentType type,
         ++count;
     }
     std::sort(fileList, fileList + count,
-              [](const char* a, const char* b) { return a && b ? a < b ? false : std::strcmp(a,b) < 0 : a != nullptr; });
+              [](const char* a, const char* b) { return std::strcmp(a, b) < 0; });
 }
-int DesktopFileSystem::readNbFiles(const char* path) { return countContainedFiles(path); }
+int DesktopFileSystem::readNbFiles(const char* path)
+{
+    std::error_code ec;
+    const auto dir = resolve(path);
+    if (!std::filesystem::is_directory(dir, ec)) return 0;
+    int count = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+        if (ec) break;
+        const auto name = entry.path().filename().string();
+        if (!name.empty() && name[0] == '.') continue;
+        if (entry.is_directory(ec) || entry.is_regular_file(ec)) ++count;
+    }
+    return count;
+}
 bool DesktopFileSystem::nesDir_open(const char* path)
 {
     nesEntries_.clear(); nesIndex_ = 0; std::error_code ec;

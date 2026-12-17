@@ -3,9 +3,11 @@ project(DRAMA1DesktopAudioBridge LANGUAGES CXX)
 
 add_library(drama1_audio_bridge
     audio/FixedBlockAudioBridge.cpp
+    platform/DesktopFileSystem.cpp
 )
 target_include_directories(drama1_audio_bridge PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/audio
+    ${CMAKE_CURRENT_SOURCE_DIR}/platform
     ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
 )
 target_compile_features(drama1_audio_bridge PUBLIC cxx_std_17)

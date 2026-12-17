@@ -1,24 +1,38 @@
 #include "FixedBlockAudioBridge.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace drama1::desktop
 {
 namespace
 {
-float toHostFloat(std::int16_t sample) noexcept
+float toHostFloat(double sample) noexcept
 {
-    // Use 32768 so -32768 maps exactly to -1.0f.
-    return static_cast<float>(sample) * (1.0f / 32768.0f);
+    return static_cast<float>(sample * (1.0 / 32768.0));
 }
 } // namespace
 
+void FixedBlockAudioBridge::prepare(double engineSampleRate,
+                                    double hostSampleRate) noexcept
+{
+    if (!std::isfinite(engineSampleRate) || engineSampleRate <= 0.0)
+        engineSampleRate = kDefaultEngineSampleRate;
+    if (!std::isfinite(hostSampleRate) || hostSampleRate <= 0.0)
+        hostSampleRate = engineSampleRate;
+
+    sourceStep_ = engineSampleRate / hostSampleRate;
+    reset();
+}
+
 void FixedBlockAudioBridge::reset() noexcept
 {
+    ringLeft_.fill(0);
+    ringRight_.fill(0);
     engineLeft_.fill(0);
     engineRight_.fill(0);
-    pendingOffset_ = 0;
-    pendingCount_ = 0;
+    generatedFrames_ = 0;
+    sourcePosition_ = 0.0;
 }
 
 bool FixedBlockAudioBridge::renderBlock(EngineCallback engineCallback,
@@ -32,9 +46,39 @@ bool FixedBlockAudioBridge::renderBlock(EngineCallback engineCallback,
                    engineRight_.data(),
                    static_cast<int>(kEngineBlockSize));
 
-    pendingOffset_ = 0;
-    pendingCount_ = kEngineBlockSize;
+    for (std::size_t i = 0; i < kEngineBlockSize; ++i)
+    {
+        const auto slot = static_cast<std::size_t>(
+          (generatedFrames_ + i) % static_cast<std::uint64_t>(kRingSize));
+        ringLeft_[slot] = engineLeft_[i];
+        ringRight_[slot] = engineRight_[i];
+    }
+    generatedFrames_ += kEngineBlockSize;
     return true;
+}
+
+bool FixedBlockAudioBridge::ensureFrameAvailable(std::uint64_t frame,
+                                                 EngineCallback engineCallback,
+                                                 void* context) noexcept
+{
+    while (generatedFrames_ <= frame)
+    {
+        if (!renderBlock(engineCallback, context))
+            return false;
+    }
+    return true;
+}
+
+float FixedBlockAudioBridge::readInterpolated(
+  const std::array<std::int16_t, kRingSize>& ring,
+  std::uint64_t frame,
+  double fraction) const noexcept
+{
+    const auto first = ring[static_cast<std::size_t>(frame % kRingSize)];
+    const auto second = ring[static_cast<std::size_t>((frame + 1) % kRingSize)];
+    const double value = static_cast<double>(first) +
+                         (static_cast<double>(second) - first) * fraction;
+    return toHostFloat(value);
 }
 
 void FixedBlockAudioBridge::process(float* outputLeft,
@@ -46,30 +90,22 @@ void FixedBlockAudioBridge::process(float* outputLeft,
     if (outputLeft == nullptr || outputRight == nullptr)
         return;
 
-    std::size_t written = 0;
-    while (written < sampleCount)
+    for (std::size_t i = 0; i < sampleCount; ++i)
     {
-        if (pendingCount_ == 0 && !renderBlock(engineCallback, context))
+        const auto frame = static_cast<std::uint64_t>(sourcePosition_);
+        const double fraction = sourcePosition_ - static_cast<double>(frame);
+
+        // Linear interpolation needs the current and following engine sample.
+        if (!ensureFrameAvailable(frame + 1, engineCallback, context))
         {
-            std::fill(outputLeft + written, outputLeft + sampleCount, 0.0f);
-            std::fill(outputRight + written, outputRight + sampleCount, 0.0f);
+            std::fill(outputLeft + i, outputLeft + sampleCount, 0.0f);
+            std::fill(outputRight + i, outputRight + sampleCount, 0.0f);
             return;
         }
 
-        const auto available = pendingCount_;
-        const auto requested = sampleCount - written;
-        const auto count = std::min(available, requested);
-
-        for (std::size_t i = 0; i < count; ++i)
-        {
-            const auto sourceIndex = pendingOffset_ + i;
-            outputLeft[written + i] = toHostFloat(engineLeft_[sourceIndex]);
-            outputRight[written + i] = toHostFloat(engineRight_[sourceIndex]);
-        }
-
-        written += count;
-        pendingOffset_ += count;
-        pendingCount_ -= count;
+        outputLeft[i] = readInterpolated(ringLeft_, frame, fraction);
+        outputRight[i] = readInterpolated(ringRight_, frame, fraction);
+        sourcePosition_ += sourceStep_;
     }
 }
 

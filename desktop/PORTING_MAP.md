@@ -23,16 +23,17 @@ The firmware audio graph is its own block scheduler:
 - `audioEngine::updateAudioBuffers()` supplies output buffers and calls `AudioStream::update_all()`.
 - `AudioPlayMemory` is a firmware-specific `AudioStream` node and contains the sample playback behaviour we want to retain.
 - The current audio graph uses 128-sample blocks at approximately 44.1176 kHz on the original Tracker target.
+- `TrackerImpl::updateAudioBuffers()` is the correct top-level render entry point: it advances `sequencer.tick()`, updates MIDI timing, calls `engine.update()`, then renders the graph. The desktop adapter must call this rather than calling the audio engine alone.
 
 ## Port strategy
 
 1. Keep the existing pattern model, sequencer tick logic, instrument structures, sample DSP and effect implementations wherever they can compile unchanged.
 2. Add a Windows host boundary for timer, filesystem/sample storage, MIDI input and audio buffers.
-3. Drive the existing audio graph from the VST3 process callback, adapting host block sizes to the firmware's 128-sample graph blocks. Do not call host APIs or perform file I/O on the real-time audio thread.
+3. Drive the existing tracker render entry point from the VST3 process callback, adapting host block sizes to the firmware's 128-sample graph blocks. Do not call host APIs or perform file I/O on the real-time audio thread.
 4. Replace the device display/control rendering with a resizable desktop UI. Reuse firmware pattern/sample semantics and actions; do not attempt to emulate the physical display driver.
 5. Disable or omit song/block arrangement UI and routing while retaining the main pattern editor and pattern playback.
 6. Verify sample playback, note-offs, pitch, start/end/loop points, slices, reverse, granular mode, envelopes and tracker effects against the firmware before adding convenience features.
 
 ## Build status
 
-The repository's existing top-level `Makefile` selects the ARM embedded toolchain. No JUCE/VST3 desktop target or CMake project exists in the inspected baseline. A Windows VST3 build target and host adapters still need to be added; this document is an implementation map, not a claim that a plugin has been built.
+The fixed-block host bridge exists, and `audio/TrackerAudioCallback.h` now routes each 128-sample engine block into the original `Tracker::updateAudioBuffers()` interface. This connects the bridge to the real firmware render entry point at the API boundary; it does not yet make the firmware core Windows-portable or constitute a VST3 build. The repository's existing top-level `Makefile` selects the ARM embedded toolchain. The desktop project still needs the portable platform/audio layer, core source integration and JUCE/VST3 wrapper.

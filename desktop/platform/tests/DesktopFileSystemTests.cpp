@@ -62,14 +62,14 @@ void runDesktopFileSystemTests()
     const int listed = fs.createFilesList("/Samples", 0, fileList, 8, 5000,
                                           FileSystem::enListFileFilter_wave_inst);
     assert(listed == 2);
-    for (int i = 0; i < listed; ++i) delete fileList[i];
+    for (int i = 0; i < listed; ++i) delete[] fileList[i];
 
     char* instruments[48]{};
     uint32_t instrumentBytes = 0;
     assert(fs.createInstrumentsList("/Samples", instruments, 48, &instrumentBytes) == 1);
     assert(std::string(instruments[0]) == "Kick");
     assert(instrumentBytes == source.size() * sizeof(int16_t));
-    delete instruments[0];
+    delete[] instruments[0];
 
     assert(fs.countContainedFiles("/Samples") == 2);
     char names[128]{};

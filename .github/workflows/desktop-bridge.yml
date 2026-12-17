@@ -1,0 +1,24 @@
+name: DRAMA1 Desktop Bridge Tests
+
+on:
+  push:
+    branches: [ drama1-vst3-port ]
+  pull_request:
+    branches: [ drama1-vst3-port ]
+  workflow_dispatch:
+
+jobs:
+  bridge:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure desktop bridge
+        run: cmake -S desktop -B build/desktop -DDRAMA1_BUILD_BRIDGE_TESTS=ON
+      - name: Build desktop bridge and firmware callback adapter
+        run: cmake --build build/desktop --config Release
+      - name: Run bridge tests
+        run: ctest --test-dir build/desktop -C Release --output-on-failure

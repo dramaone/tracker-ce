@@ -1,5 +1,8 @@
 #include "TrackerAudioCallback.h"
 
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <cassert>
 #include <cstdint>
 

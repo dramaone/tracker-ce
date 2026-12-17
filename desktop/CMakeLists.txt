@@ -57,6 +57,7 @@ target_include_directories(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_CORE_ROOT}/libs
     ${DRAMA1_CORE_ROOT}/libs/Audio
     ${DRAMA1_CORE_ROOT}/libs/Audio/utility
+    ${DRAMA1_CORE_ROOT}/libs/Audio/Polyverb
     ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis
     ${DRAMA1_CORE_ROOT}/libs/SerialFlash
     ${DRAMA1_CORE_ROOT}/libs/SPI
@@ -75,9 +76,9 @@ target_include_directories(drama1_firmware_core_compile PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../synth/include
 )
 if(MSVC)
-    target_compile_options(drama1_firmware_core_compile PRIVATE /W4)
+    target_compile_options(drama1_firmware_core_compile PRIVATE /W4 /FIcassert)
 else()
-    target_compile_options(drama1_firmware_core_compile PRIVATE -Wall -Wextra)
+    target_compile_options(drama1_firmware_core_compile PRIVATE -Wall -Wextra -include cassert)
 endif()
 
 option(DRAMA1_BUILD_BRIDGE_TESTS "Build standalone audio bridge tests" ON)

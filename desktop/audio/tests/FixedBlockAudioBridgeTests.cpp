@@ -38,11 +38,13 @@ bool near(float a, float b)
 
 void runTrackerAudioCallbackTests();
 void runDesktopFileSystemTests();
+void runDesktopPlatformTests();
 
 int main()
 {
     runTrackerAudioCallbackTests();
     runDesktopFileSystemTests();
+    runDesktopPlatformTests();
     using drama1::desktop::FixedBlockAudioBridge;
     FixedBlockAudioBridge bridge;
     Ramp ramp;

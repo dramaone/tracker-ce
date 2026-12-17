@@ -6,6 +6,7 @@ add_library(drama1_audio_bridge
 )
 target_include_directories(drama1_audio_bridge PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/audio
+    ${CMAKE_CURRENT_SOURCE_DIR}/../core/include
 )
 target_compile_features(drama1_audio_bridge PUBLIC cxx_std_17)
 

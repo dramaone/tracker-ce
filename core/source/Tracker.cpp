@@ -95,7 +95,18 @@ const char* Tracker::getVersion()
 
 void TrackerImpl::init(Platform* platform)
 {
+    initInternal(platform, false);
+}
+
+void TrackerImpl::initDesktop(Platform* platform)
+{
+    initInternal(platform, true);
+}
+
+void TrackerImpl::initInternal(Platform* platform, bool desktopMode)
+{
     this->platform = platform;
+    this->desktopMode = desktopMode;
 
     initWavetableEnvelopes();
 
@@ -110,7 +121,10 @@ void TrackerImpl::init(Platform* platform)
 
     midiInit(platform->getUartMidi(), platform->getUsbMidi());
 
-    platform->setPowerButtonCallback(onPowerButtonChange);
+    if (!desktopMode)
+    {
+        platform->setPowerButtonCallback(onPowerButtonChange);
+    }
     platform->getFileSystem()->setMountEventCallback(onSDCardSlotChange);
 
 #ifdef FEATURE_SYNTH
@@ -122,18 +136,25 @@ void TrackerImpl::init(Platform* platform)
 #endif
     sequencer.init();
     sequencer.setCrcCalculator(platform->getCrcCalculator());
-    padsBacklight.init(500, platform->getLeds());
-    exporter.init(platform->getFileSystem());
+    if (!desktopMode)
+    {
+        padsBacklight.init(500, platform->getLeds());
+        exporter.init(platform->getFileSystem());
+    }
     Profiler::getInstance()->init();
     newFileManager.setCrcCalculator(platform->getCrcCalculator());
 
     initConfig(platform);
-    // UI init at the end
+    // The firmware display/control interface is device-only. The VST3 supplies
+    // its own editor and must not initialise the physical Polyend UI.
+    if (!desktopMode)
+    {
 #ifdef FEATURE_SYNTH
-    mtInterface.begin(platform, &synth);
+        mtInterface.begin(platform, &synth);
 #else
-    mtInterface.begin(platform, nullptr);
+        mtInterface.begin(platform, nullptr);
 #endif
+    }
 
     bool stereoSampleMode = false;
 #ifdef PLATFORM_IMX
@@ -146,7 +167,10 @@ void TrackerImpl::init(Platform* platform)
     newFileManager.init(platform->getFileSystem(), nullptr, stereoSampleMode);
 #endif
 
-    interfaceGlobals.devMode = platform->getFileSystem()->exists("/.develop");
+    if (!desktopMode)
+    {
+        interfaceGlobals.devMode = platform->getFileSystem()->exists("/.develop");
+    }
 
 #if defined(PLATFORM_IMX) && defined(ENABLE_DEV_CONSOLE)
     if (interfaceGlobals.devMode)
@@ -161,6 +185,17 @@ void TrackerImpl::init(Platform* platform)
 
 void TrackerImpl::update()
 {
+    if (desktopMode)
+    {
+        // Keep the original sample-stream, file-manager and sequencer services
+        // alive, but never run the embedded display/control update loop.
+        engine.updateSdStream();
+        sliceDetector.update();
+        newFileManager.update();
+        sequencer.update();
+        return;
+    }
+
     if (lowPower.getLowPowerState() == shutdownStateSleep)
     {
         return;

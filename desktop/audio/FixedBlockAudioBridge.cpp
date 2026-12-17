@@ -95,8 +95,12 @@ void FixedBlockAudioBridge::process(float* outputLeft,
         const auto frame = static_cast<std::uint64_t>(sourcePosition_);
         const double fraction = sourcePosition_ - static_cast<double>(frame);
 
-        // Linear interpolation needs the current and following engine sample.
-        if (!ensureFrameAvailable(frame + 1, engineCallback, context))
+        // At an exact source-frame boundary the current sample is sufficient.
+        // Only request the following frame when interpolation has a non-zero
+        // fractional component; this avoids rendering an unnecessary 128-sample
+        // firmware block at exact block boundaries.
+        const auto lastRequiredFrame = frame + (fraction > 0.0 ? 1U : 0U);
+        if (!ensureFrameAvailable(lastRequiredFrame, engineCallback, context))
         {
             std::fill(outputLeft + i, outputLeft + sampleCount, 0.0f);
             std::fill(outputRight + i, outputRight + sampleCount, 0.0f);

@@ -12,6 +12,10 @@ class TrackerImpl final : public Tracker
 {
   public:
     virtual void init(Platform* platform) override;
+
+    // Desktop host entry point: initialise tracker/audio services without starting
+    // the physical display, controls, LEDs or embedded UI update loop.
+    void initDesktop(Platform* platform);
     virtual void update() override;
     virtual void updateAudioBuffers(void* left, void* right, int length) override;
     virtual void updateInputAudioBuffers(void* dataI2s, void* dataUsb, int length) override;
@@ -22,6 +26,10 @@ class TrackerImpl final : public Tracker
 #ifdef FEATURE_SYNTH
     Synth& getSynth();
 #endif
+
+  private:
+    void initInternal(Platform* platform, bool desktopMode);
+    bool desktopMode = false;
 
   protected:
     Platform* platform;

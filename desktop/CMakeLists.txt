@@ -19,6 +19,7 @@ if(DRAMA1_BUILD_BRIDGE_TESTS)
     add_executable(drama1_audio_bridge_tests
         audio/tests/FixedBlockAudioBridgeTests.cpp
         audio/tests/TrackerAudioCallbackTests.cpp
+        platform/tests/DesktopFileSystemTests.cpp
     )
     target_link_libraries(drama1_audio_bridge_tests PRIVATE drama1_audio_bridge)
     add_test(NAME drama1_audio_bridge_tests COMMAND drama1_audio_bridge_tests)

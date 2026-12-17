@@ -217,7 +217,7 @@ int DesktopFileSystem::createFilesList(const char* path, uint8_t startLine, char
 {
     if (!list) return kListError;
     for (uint8_t i = 0; i < listLength; ++i) {
-        if (list[i]) { delete list[i]; list[i] = nullptr; }
+        if (list[i]) { delete[] list[i]; list[i] = nullptr; }
     }
     int n = startLine;
     if (maxUsedMemory < 255) return n;
@@ -243,7 +243,7 @@ int DesktopFileSystem::createFilesList(const char* path, uint8_t startLine, char
                 for (const auto& child : std::filesystem::directory_iterator(entry.path(), childEc))
                     if (!childEc && matchesFilter(child.path(), folderSizeFilter)) ++childCount;
                 if (childCount > maxFilesInSubdir) {
-                    delete list[n]; list[n] = nullptr;
+                    delete[] list[n]; list[n] = nullptr;
                     memoryUsed -= static_cast<uint32_t>(len);
                     uint32_t offset = 0;
                     while (childCount > 0 && n < listLength - 1) {

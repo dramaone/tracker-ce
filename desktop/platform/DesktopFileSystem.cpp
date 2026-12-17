@@ -107,7 +107,14 @@ bool DesktopFileSystem::seekFile(uint32_t pos, FileHandle file)
     else h->stream.seekp(pos, std::ios::beg);
     return !h->stream.fail();
 }
-void DesktopFileSystem::closeFile(FileHandle file, bool) { auto* h = static_cast<Handle*>(file); if (h) { h->stream.close(); delete h; } }
+void DesktopFileSystem::closeFile(FileHandle file, bool deleteOnClose)
+{
+    auto* h = static_cast<Handle*>(file);
+    if (!h) return;
+    if (h->stream.is_open()) h->stream.close();
+    h->stream.clear();
+    if (deleteOnClose) delete h;
+}
 void DesktopFileSystem::endFile(FileHandle file) { auto* h = static_cast<Handle*>(file); if (h) h->stream.flush(); }
 bool DesktopFileSystem::isFileOpen(FileHandle file) { auto* h = static_cast<Handle*>(file); return h && h->stream.is_open(); }
 bool DesktopFileSystem::enableFastSeek(FileHandle, uint32_t*, uint32_t, uint32_t* db, uint32_t* cluster)

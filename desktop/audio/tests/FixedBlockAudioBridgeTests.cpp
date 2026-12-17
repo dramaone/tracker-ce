@@ -1,5 +1,8 @@
 #include "FixedBlockAudioBridge.h"
 
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -67,6 +70,18 @@ int main()
     const double expectedLast = 1.0 + 127.0 * (44117.64706 / 48000.0);
     assert(near(left128[127],
                 static_cast<float>(expectedLast / 32768.0)));
+
+    // A non-integral host/engine ratio must remain continuous across callbacks.
+    bridge.prepare(44117.64706, 48000.0);
+    ramp = {};
+    float left31[31]{};
+    float right31[31]{};
+    bridge.process(left31, right31, 31, renderRamp, &ramp);
+    const float after31 = left31[30];
+    bridge.process(left31, right31, 31, renderRamp, &ramp);
+    const double expectedSecondStart = 1.0 + 31.0 * (44117.64706 / 48000.0);
+    assert(near(left31[0], static_cast<float>(expectedSecondStart / 32768.0)));
+    assert(left31[0] > after31);
 
     // A missing engine callback must produce silence rather than stale audio.
     bridge.reset();

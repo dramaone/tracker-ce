@@ -13,7 +13,7 @@ class FixedBlockAudioBridge
 {
   public:
     static constexpr std::size_t kEngineBlockSize = 128;
-    static constexpr double kDefaultEngineSampleRate = 44100.0;
+    static constexpr double kDefaultEngineSampleRate = 44117.64706;
 
     using EngineCallback = void (*)(void* context,
                                    std::int16_t* left,

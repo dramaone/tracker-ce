@@ -6,6 +6,10 @@
 #include <cmath>
 #include <stdint.h>
 
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 #define UPDATE_BLOCK_LENGTH 8192u
 
 void mtEffectEQ::setParameter(float& value, int idx)

@@ -8,7 +8,6 @@
 
 #include "mtStructs.h"
 
-#include "performanceMode/performanceEngine.h"
 
 #include "convertOldFileVersionVolume.h"
 #include "mtConfig.h"
@@ -359,10 +358,17 @@ void checkConfig()
 
     for (uint8_t i = 0; i < 12; i++)
     {
+#ifdef PLATFORM_DESKTOP
+        if (mtConfig.values.perfFxPlaces[i] > 11)
+        {
+            mtConfig.values.perfFxPlaces[i] = (i + 1 < 12) ? i + 1 : 0;
+        }
+#else
         if (mtConfig.values.perfFxPlaces[i] > performance.getFxCount() - 1)
         {
             mtConfig.values.perfFxPlaces[i] = (i + 1 < performance.getFxCount()) ? i + 1 : 0;
         }
+#endif
 
         if (mtConfig.values.perfSelectedValues[i] > 3)
             mtConfig.values.perfSelectedValues[i] = 0;

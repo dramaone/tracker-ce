@@ -25,6 +25,13 @@
  */
 
 #include <stdint.h>
+#include <bit>
+
+#if defined(_MSC_VER)
+#define SQRT_INLINE_ATTR
+#else
+#define SQRT_INLINE_ATTR __attribute__((always_inline, unused))
+#endif
 
 #ifdef __cplusplus
 extern "C" const uint16_t sqrt_integer_guess_table[];
@@ -32,20 +39,20 @@ extern "C" const uint16_t sqrt_integer_guess_table[];
 extern const uint16_t sqrt_integer_guess_table[];
 #endif
 
-inline uint32_t sqrt_uint32(uint32_t in) __attribute__((always_inline, unused));
+inline uint32_t sqrt_uint32(uint32_t in) SQRT_INLINE_ATTR;
 inline uint32_t sqrt_uint32(uint32_t in)
 {
-    uint32_t n = sqrt_integer_guess_table[__builtin_clz(in)];
+    uint32_t n = sqrt_integer_guess_table[std::countl_zero(in)];
     n = ((in / n) + n) / 2;
     n = ((in / n) + n) / 2;
     n = ((in / n) + n) / 2;
     return n;
 }
 
-inline uint32_t sqrt_uint32_approx(uint32_t in) __attribute__((always_inline, unused));
+inline uint32_t sqrt_uint32_approx(uint32_t in) SQRT_INLINE_ATTR;
 inline uint32_t sqrt_uint32_approx(uint32_t in)
 {
-    uint32_t n = sqrt_integer_guess_table[__builtin_clz(in)];
+    uint32_t n = sqrt_integer_guess_table[std::countl_zero(in)];
     n = ((in / n) + n) / 2;
     n = ((in / n) + n) / 2;
     return n;

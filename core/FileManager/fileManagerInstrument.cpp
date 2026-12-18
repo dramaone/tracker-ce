@@ -14,6 +14,99 @@
 #include <algorithm>
 #include <cstring>
 
+namespace
+{
+void copyInstrumentFromFileData(const strInstrumentFileData& source, strInstrument& destination)
+{
+    destination.isActive = source.isActive;
+    destination.sample.type = source.sample.type;
+    memcpy(destination.sample.file_name, source.sample.file_name, sizeof(destination.sample.file_name));
+    // Sample memory is allocated by the desktop/device sample loader, never restored from a file.
+    destination.sample.address = nullptr;
+    destination.sample.length = source.sample.length;
+    destination.sample.wavetable_window_size = source.sample.wavetable_window_size;
+    destination.sample.wavetableWindowNumber = source.sample.wavetableWindowNumber;
+
+    memcpy(destination.name, source.name, sizeof(destination.name));
+    destination.playMode = source.playMode;
+    destination.startPoint = source.startPoint;
+    destination.loopPoint1 = source.loopPoint1;
+    destination.loopPoint2 = source.loopPoint2;
+    destination.endPoint = source.endPoint;
+    destination.wavetableCurrentWindow = source.wavetableCurrentWindow;
+    memcpy(destination.envelope, source.envelope, sizeof(destination.envelope));
+    memcpy(destination.lfo, source.lfo, sizeof(destination.lfo));
+
+    destination.cutOff = source.cutOff;
+    destination.resonance = source.resonance;
+    destination.filterType = source.filterType;
+    destination.filterEnable = source.filterEnable;
+    destination.tune = source.tune;
+    destination.fineTune = source.fineTune;
+    destination.volume = source.volume;
+    destination.glide = source.glide;
+    destination.panning = source.panning;
+    destination.delaySend = source.delaySend;
+    destination.slicePlayThru = source.slicePlayThru;
+    memcpy(destination.slices, source.slices, sizeof(destination.slices));
+    destination.sliceNumber = source.sliceNumber;
+    destination.selectedSlice = source.selectedSlice;
+    destination.granular.grainLength = source.granular.grainLength;
+    destination.granular.currentPosition = source.granular.currentPosition;
+    destination.granular.shape = source.granular.shape;
+    destination.granular.type = source.granular.type;
+    destination.reverbSend = source.reverbSend;
+    destination.overdrive = source.overdrive;
+    destination.bitDepth = source.bitDepth;
+    destination.tuneResample = source.tuneResample;
+}
+
+void copyInstrumentToFileData(const strInstrument& source, strInstrumentFileData& destination)
+{
+    destination.isActive = source.isActive;
+    destination.sample.type = source.sample.type;
+    memcpy(destination.sample.file_name, source.sample.file_name, sizeof(destination.sample.file_name));
+    // Preserve the legacy 32-bit firmware address token, not a process pointer.
+    destination.sample.address = EXTERAL_MEMORY_ADDRESS;
+    destination.sample.length = source.sample.length;
+    destination.sample.wavetable_window_size = source.sample.wavetable_window_size;
+    destination.sample.wavetableWindowNumber = source.sample.wavetableWindowNumber;
+
+    memcpy(destination.name, source.name, sizeof(destination.name));
+    destination.playMode = source.playMode;
+    destination.startPoint = source.startPoint;
+    destination.loopPoint1 = source.loopPoint1;
+    destination.loopPoint2 = source.loopPoint2;
+    destination.endPoint = source.endPoint;
+    destination.wavetableCurrentWindow = source.wavetableCurrentWindow;
+    memcpy(destination.envelope, source.envelope, sizeof(destination.envelope));
+    memcpy(destination.lfo, source.lfo, sizeof(destination.lfo));
+
+    destination.cutOff = source.cutOff;
+    destination.resonance = source.resonance;
+    destination.filterType = source.filterType;
+    destination.filterEnable = source.filterEnable;
+    destination.tune = source.tune;
+    destination.fineTune = source.fineTune;
+    destination.volume = source.volume;
+    destination.glide = source.glide;
+    destination.panning = source.panning;
+    destination.delaySend = source.delaySend;
+    destination.slicePlayThru = source.slicePlayThru;
+    memcpy(destination.slices, source.slices, sizeof(destination.slices));
+    destination.sliceNumber = source.sliceNumber;
+    destination.selectedSlice = source.selectedSlice;
+    destination.granular.grainLength = source.granular.grainLength;
+    destination.granular.currentPosition = source.granular.currentPosition;
+    destination.granular.shape = source.granular.shape;
+    destination.granular.type = source.granular.type;
+    destination.reverbSend = source.reverbSend;
+    destination.overdrive = source.overdrive;
+    destination.bitDepth = source.bitDepth;
+    destination.tuneResample = source.tuneResample;
+}
+} // namespace
+
 bool cFileManager::startNewInstrumentSampleLoad(int idx,
                                                 char* samplePath,
                                                 uint32_t& instrumentFileDataOffset)
@@ -730,19 +823,19 @@ bool cFileManager::loadInstrumentFormFileStruct(strInstrument* instrument,
     if (!InstrumentFileValidation::validate((const uint8_t*)instrumentFile,
                                             loadedSize,
                                             instrumentFileSize,
-                                            sizeof(strInstrument),
+                                            sizeof(strInstrumentFileData),
                                             INSTRUMENT_FILE_VERSION,
                                             validation))
     {
         return false;
     }
 
-    if (validation.instrumentSize < sizeof(strInstrument))
+    if (validation.instrumentSize < sizeof(strInstrumentFileData))
     {
         memset((uint8_t*)&instrumentFile->instrumentDataAndHeader.instrument +
                  validation.instrumentSize,
                0,
-               sizeof(strInstrument) - validation.instrumentSize);
+               sizeof(strInstrumentFileData) - validation.instrumentSize);
     }
 
     const uint8_t fileVersion =
@@ -756,7 +849,7 @@ bool cFileManager::loadInstrumentFormFileStruct(strInstrument* instrument,
 
     instrumentFileDataOffsetOut = validation.dataOffset;
 
-    memcpy(instrument, &instrumentFile->instrumentDataAndHeader.instrument, sizeof(strInstrument));
+    copyInstrumentFromFileData(instrumentFile->instrumentDataAndHeader.instrument, *instrument);
 
     return true;
 }
@@ -765,7 +858,7 @@ void cFileManager::writeInstrumentToFileStruct(strInstrument* instrument,
                                                strInstrumentFile* instrumentFile)
 {
 
-    memcpy(&instrumentFile->instrumentDataAndHeader.instrument, instrument, sizeof(strInstrument));
+    copyInstrumentToFileData(*instrument, instrumentFile->instrumentDataAndHeader.instrument);
 
     instrumentFile->instrumentDataAndHeader.instrHeader.id_file[0] = 'T';
     instrumentFile->instrumentDataAndHeader.instrHeader.id_file[1] = 'I';
@@ -782,7 +875,7 @@ void cFileManager::writeInstrumentToFileStruct(strInstrument* instrument,
       INSTRUMENT_FILE_VERSION;
     instrumentFile->instrumentDataAndHeader.instrHeader.fileStructureVersion[3] =
       INSTRUMENT_FILE_VERSION;
-    instrumentFile->instrumentDataAndHeader.instrHeader.size = sizeof(strInstrument);
+    instrumentFile->instrumentDataAndHeader.instrHeader.size = sizeof(strInstrumentFileData);
 
     instrumentFile->crc =
       crcCalculator->calculate32bitCrc((uint8_t*)&instrumentFile->instrumentDataAndHeader,

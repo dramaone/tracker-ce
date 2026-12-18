@@ -9,7 +9,11 @@
 #include "mtAudioEngine.h"
 #include "mtSequencer.h"
 #include "mtStructs.h"
+#ifdef PLATFORM_DESKTOP
+#include "DesktopSampleRecorderStub.h"
+#else
 #include "sampleRecorder/sampleRecorder.h"
+#endif
 
 #ifndef PLATFORM_DESKTOP
 #include "configEditor/configEditor.h"

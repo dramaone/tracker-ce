@@ -1632,7 +1632,9 @@ void Sequencer::stop(StopContext context)
 
     sendMidiStop();
 
+#ifndef PLATFORM_DESKTOP
     patternEditor.refreshEditStateFromOutsideModule();
+#endif
 
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {

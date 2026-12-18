@@ -1,6 +1,6 @@
 #include "mtStructs.h"
 #include "platform_math.h"
-#include "sampleRecorder/sampleRecorder.h"
+#include "DesktopSampleRecorderStub.h"
 #include "core/songTimer.h"
 #include "DesktopInterfaceStubs.h"
 
@@ -32,11 +32,6 @@ void cbkSetCurrentExporterOnLastStep() {}
 uint8_t isEditMode() { return 0; }
 uint8_t isMultiSelection() { return 0; }
 int16_t getActualTrack() { return mtProject.values.actualTrack; }
-
-void cSampleRecorder::update() {}
-void cSampleRecorder::start(uint32_t) {}
-void cSampleRecorder::stop() {}
-void cSampleRecorder::initDisplayControls() {}
 
 void cSongTimer::start() {}
 void cSongTimer::stop() {}

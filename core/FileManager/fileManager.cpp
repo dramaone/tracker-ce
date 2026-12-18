@@ -84,8 +84,10 @@ void cFileManager::update()
 
         case fmLoadWorkspacePattern: updateLoadWorkspacePattern(); break;
 
+#ifndef PLATFORM_DESKTOP
         case fmExportSound: updateExportSound(); break;
         case fmExportProjectSamples: updateExportProjectSamples(); break;
+#endif
         case fmSaveRecordedSound: recordingSave.update(); break;
 
         case fmImportSampleFromSampleEditor: sampleMemorySave.update(); break;

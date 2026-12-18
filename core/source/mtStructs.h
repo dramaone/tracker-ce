@@ -808,6 +808,14 @@ static_assert(sizeof(strInstrumentFileData) == 372,
               "The .pti wire structure must remain the 372-byte firmware layout");
 static_assert(offsetof(strInstrumentFileData, sample.address) == 40,
               "Unexpected .pti sample address offset");
+static_assert(offsetof(strInstrumentFileData, name) == 56,
+              "Unexpected .pti instrument name offset");
+static_assert(offsetof(strInstrumentFileData, envelope) == 76,
+              "Unexpected .pti envelope offset");
+static_assert(offsetof(strInstrumentFileData, slices) == 264,
+              "Unexpected .pti slice table offset");
+static_assert(offsetof(strInstrumentFileData, tuneResample) == 371,
+              "Unexpected .pti instrument tail offset");
 
 //----------------------------------------------------------------------------------
 const strInstrument defaultInstrumentParams = {

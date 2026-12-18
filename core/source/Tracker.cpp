@@ -51,7 +51,11 @@ static TrackerImpl instance;
 #ifndef PLATFORM_DESKTOP
 extern void onPowerButtonChange(int value);
 #endif
+#ifdef PLATFORM_DESKTOP
+void onSDCardSlotChange(bool) {}
+#else
 extern void onSDCardSlotChange(bool state);
+#endif
 
 #ifndef PLATFORM_DESKTOP
 void startDisplay(Platform* platform)

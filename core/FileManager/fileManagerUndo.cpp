@@ -51,21 +51,23 @@ struct strUndoSong
 
 void cFileManager::storePatternSelection(uint8_t index)
 {
+#ifdef PLATFORM_DESKTOP
+    (void)index;
+#else
     strUndoPatternBuffer_Selection* dest = &undoPatternBufferSelection[index];
     strTrackerPattern* src = &PTE->trackerPattern;
 
     dest->editParam_ = PTE->editParam;
-
     dest->currentTrack = src->actualTrack;
     dest->currentStep = src->actualStep;
-
     dest->selectState = src->selectState;
-
     dest->selectStartTrack = src->selectStartTrack;
     dest->selectStartStep = src->selectStartStep;
     dest->selectEndTrack = src->selectEndTrack;
     dest->selectEndStep = src->selectEndStep;
+#endif
 }
+
 void cFileManager::restorePatternSelection(uint8_t index)
 {
 #ifdef PLATFORM_DESKTOP
@@ -75,17 +77,16 @@ void cFileManager::restorePatternSelection(uint8_t index)
     strUndoPatternBuffer_Selection* src = &undoPatternBufferSelection[index];
 
     PTE->editParam = src->editParam_;
-
     dest->actualTrack = src->currentTrack;
     dest->actualStep = src->currentStep;
-
     dest->selectState = src->selectState;
-
     dest->selectStartTrack = src->selectStartTrack;
     dest->selectStartStep = src->selectStartStep;
     dest->selectEndTrack = src->selectEndTrack;
     dest->selectEndStep = src->selectEndStep;
+#endif
 }
+
 void cFileManager::storePatternUndoRevision()
 {
     if (undo.currentIndex > (UNDO_CAPACITY - 1))

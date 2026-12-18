@@ -294,9 +294,13 @@ static inline int32_t signed_multiply_accumulate_32x16b(int32_t sum, int32_t a, 
   DSPINST_INLINE_ATTR;
 static inline int32_t signed_multiply_accumulate_32x16b(int32_t sum, int32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return sum + static_cast<int32_t>((static_cast<int64_t>(a) * static_cast<int16_t>(b & 0xFFFFu)) >> 16);
+#else
     int32_t out;
     asm volatile("smlawb %0, %2, %3, %1" : "=r"(out) : "r"(sum), "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes (sum + ((a[31:0] * b[31:16]) >> 16))
@@ -304,17 +308,25 @@ static inline int32_t signed_multiply_accumulate_32x16t(int32_t sum, int32_t a, 
   DSPINST_INLINE_ATTR;
 static inline int32_t signed_multiply_accumulate_32x16t(int32_t sum, int32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return sum + static_cast<int32_t>((static_cast<int64_t>(a) * static_cast<int16_t>((b >> 16) & 0xFFFFu)) >> 16);
+#else
     int32_t out;
     asm volatile("smlawt %0, %2, %3, %1" : "=r"(out) : "r"(sum), "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes logical and, forces compiler to allocate register and use single cycle instruction
 static inline uint32_t logical_and(uint32_t a, uint32_t b) DSPINST_INLINE_ATTR;
 static inline uint32_t logical_and(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return a & b;
+#else
     asm volatile("and %0, %1" : "+r"(a) : "r"(b));
     return a;
+#endif
 }
 
 // computes ((a[15:0] * b[15:0]) + (a[31:16] * b[31:16]))
@@ -322,9 +334,14 @@ static inline int32_t multiply_16tx16t_add_16bx16b(uint32_t a, uint32_t b)
   DSPINST_INLINE_ATTR;
 static inline int32_t multiply_16tx16t_add_16bx16b(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return static_cast<int32_t>(static_cast<int16_t>(a & 0xFFFFu)) * static_cast<int16_t>(b & 0xFFFFu) +
+           static_cast<int32_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) * static_cast<int16_t>((b >> 16) & 0xFFFFu);
+#else
     int32_t out;
     asm volatile("smuad %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes ((a[15:0] * b[31:16]) + (a[31:16] * b[15:0]))
@@ -332,23 +349,38 @@ static inline int32_t multiply_16tx16b_add_16bx16t(uint32_t a, uint32_t b)
   DSPINST_INLINE_ATTR;
 static inline int32_t multiply_16tx16b_add_16bx16t(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return static_cast<int32_t>(static_cast<int16_t>(a & 0xFFFFu)) * static_cast<int16_t>((b >> 16) & 0xFFFFu) +
+           static_cast<int32_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) * static_cast<int16_t>(b & 0xFFFFu);
+#else
     int32_t out;
     asm volatile("smuadx %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // // computes sum += ((a[15:0] * b[15:0]) + (a[31:16] * b[31:16]))
 static inline int64_t multiply_accumulate_16tx16t_add_16bx16b(int64_t sum, uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return sum + static_cast<int64_t>(static_cast<int16_t>(a & 0xFFFFu)) * static_cast<int16_t>(b & 0xFFFFu) +
+           static_cast<int64_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) * static_cast<int16_t>((b >> 16) & 0xFFFFu);
+#else
     asm volatile("smlald %Q0, %R0, %1, %2" : "+r"(sum) : "r"(a), "r"(b));
     return sum;
+#endif
 }
 
 // // computes sum += ((a[15:0] * b[31:16]) + (a[31:16] * b[15:0]))
 static inline int64_t multiply_accumulate_16tx16b_add_16bx16t(int64_t sum, uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return sum + static_cast<int64_t>(static_cast<int16_t>(a & 0xFFFFu)) * static_cast<int16_t>((b >> 16) & 0xFFFFu) +
+           static_cast<int64_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) * static_cast<int16_t>(b & 0xFFFFu);
+#else
     asm volatile("smlaldx %Q0, %R0, %1, %2" : "+r"(sum) : "r"(a), "r"(b));
     return sum;
+#endif
 }
 
 // computes ((a[15:0] * b[15:0])
@@ -356,9 +388,13 @@ static inline int32_t multiply_16bx16b(uint32_t a, uint32_t b)
   DSPINST_INLINE_ATTR;
 static inline int32_t multiply_16bx16b(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return static_cast<int32_t>(static_cast<int16_t>(a & 0xFFFFu)) * static_cast<int16_t>(b & 0xFFFFu);
+#else
     int32_t out;
     asm volatile("smulbb %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes ((a[15:0] * b[31:16])
@@ -366,9 +402,13 @@ static inline int32_t multiply_16bx16t(uint32_t a, uint32_t b)
   DSPINST_INLINE_ATTR;
 static inline int32_t multiply_16bx16t(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return static_cast<int32_t>(static_cast<int16_t>(a & 0xFFFFu)) * static_cast<int16_t>((b >> 16) & 0xFFFFu);
+#else
     int32_t out;
     asm volatile("smulbt %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes ((a[31:16] * b[15:0])
@@ -376,9 +416,13 @@ static inline int32_t multiply_16tx16b(uint32_t a, uint32_t b)
   DSPINST_INLINE_ATTR;
 static inline int32_t multiply_16tx16b(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return static_cast<int32_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) * static_cast<int16_t>(b & 0xFFFFu);
+#else
     int32_t out;
     asm volatile("smultb %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes ((a[31:16] * b[31:16])
@@ -386,9 +430,13 @@ static inline int32_t multiply_16tx16t(uint32_t a, uint32_t b)
   DSPINST_INLINE_ATTR;
 static inline int32_t multiply_16tx16t(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    return static_cast<int32_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) * static_cast<int16_t>((b >> 16) & 0xFFFFu);
+#else
     int32_t out;
     asm volatile("smultt %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes (a - b), result saturated to 32 bit integer range
@@ -396,28 +444,43 @@ static inline int32_t substract_32_saturate(uint32_t a, uint32_t b)
   DSPINST_INLINE_ATTR;
 static inline int32_t substract_32_saturate(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    const int64_t difference = static_cast<int64_t>(static_cast<int32_t>(a)) -
+                               static_cast<int64_t>(static_cast<int32_t>(b));
+    return static_cast<int32_t>(difference > INT32_MAX ? INT32_MAX :
+                                (difference < INT32_MIN ? INT32_MIN : difference));
+#else
     int32_t out;
     asm volatile("qsub %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // get Q from PSR
 static inline uint32_t get_q_psr(void) DSPINST_INLINE_ATTR;
 static inline uint32_t get_q_psr(void)
 {
+#ifdef PLATFORM_DESKTOP
+    return 0;
+#else
     uint32_t out;
     asm("mrs %0, APSR" : "=r"(out));
     return (out & 0x8000000) >> 27;
+#endif
 }
 
 // clear Q BIT in PSR
 static inline void clr_q_psr(void) DSPINST_INLINE_ATTR;
 static inline void clr_q_psr(void)
 {
+#ifdef PLATFORM_DESKTOP
+    return;
+#else
     uint32_t t;
     asm("mov %[t],#0\n"
         "msr APSR_nzcvq,%0\n"
         : [t] "=&r"(t)::"cc");
+#endif
 }
 
 // Multiply two S.31 fractional integers, and return the 32 most significant

@@ -4,6 +4,10 @@
 #include <cmath>
 #include <stdint.h>
 
+#ifndef M_E
+#define M_E 2.71828182845904523536
+#endif
+
 #define UPDATE_BLOCK_LENGTH 8192u
 
 void mtEffectOverdrive::setParameter(float& value, int idx)

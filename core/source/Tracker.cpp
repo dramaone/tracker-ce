@@ -2,17 +2,25 @@
 #include "Profiler.h"
 #include "TrackerImpl.h"
 #include "mtWavetableEnvelopes.h"
+#ifndef PLATFORM_DESKTOP
 #include "core/interface.h"
+#endif
 #include "elapsedMillis.h"
 #include "fileManager.h"
 #include "mtAudioEngine.h"
+#ifndef PLATFORM_DESKTOP
 #include "mtAudioExport.h"
+#endif
 #include "mtConfig.h"
 #include "mtHardware.h"
 #include "mtMidi.h"
+#ifndef PLATFORM_DESKTOP
 #include "mtPadsBacklight.h"
+#endif
 #include "mtSequencer.h"
+#ifndef PLATFORM_DESKTOP
 #include "mtSleep.h"
+#endif
 #include "mtSliceDetector.h"
 
 #ifndef PLATFORM_DESKTOP
@@ -40,9 +48,12 @@ int16_t* externalRamSampleMemoryBegin = externalRamSampleMemory;
 //--------------------------------------------------------------------------------------------------------------
 static TrackerImpl instance;
 
+#ifndef PLATFORM_DESKTOP
 extern void onPowerButtonChange(int value);
+#endif
 extern void onSDCardSlotChange(bool state);
 
+#ifndef PLATFORM_DESKTOP
 void startDisplay(Platform* platform)
 {
     [[maybe_unused]] bool powerButtonState = platform->getPowerButtonState();
@@ -74,6 +85,10 @@ void startDisplay(Platform* platform)
 
     display.turnOn();
 }
+
+#else
+void startDisplay(Platform*) {}
+#endif
 
 Tracker* Tracker::getInstance()
 {
@@ -130,10 +145,12 @@ void TrackerImpl::initInternal(Platform* platform, bool desktopMode)
 
     midiInit(platform->getUartMidi(), platform->getUsbMidi());
 
+#ifndef PLATFORM_DESKTOP
     if (!desktopMode)
     {
         platform->setPowerButtonCallback(onPowerButtonChange);
     }
+#endif
     platform->getFileSystem()->setMountEventCallback(onSDCardSlotChange);
 
 #ifdef FEATURE_SYNTH
@@ -145,17 +162,20 @@ void TrackerImpl::initInternal(Platform* platform, bool desktopMode)
 #endif
     sequencer.init();
     sequencer.setCrcCalculator(platform->getCrcCalculator());
+#ifndef PLATFORM_DESKTOP
     if (!desktopMode)
     {
         padsBacklight.init(500, platform->getLeds());
         exporter.init(platform->getFileSystem());
     }
+#endif
     Profiler::getInstance()->init();
     newFileManager.setCrcCalculator(platform->getCrcCalculator());
 
     initConfig(platform);
     // The firmware display/control interface is device-only. The VST3 supplies
     // its own editor and must not initialise the physical Polyend UI.
+#ifndef PLATFORM_DESKTOP
     if (!desktopMode)
     {
 #ifdef FEATURE_SYNTH
@@ -164,6 +184,7 @@ void TrackerImpl::initInternal(Platform* platform, bool desktopMode)
         mtInterface.begin(platform, nullptr);
 #endif
     }
+#endif
 
     bool stereoSampleMode = false;
 #ifdef PLATFORM_IMX
@@ -176,10 +197,12 @@ void TrackerImpl::initInternal(Platform* platform, bool desktopMode)
     newFileManager.init(platform->getFileSystem(), nullptr, stereoSampleMode);
 #endif
 
+#ifndef PLATFORM_DESKTOP
     if (!desktopMode)
     {
         interfaceGlobals.devMode = platform->getFileSystem()->exists("/.develop");
     }
+#endif
 
 #if defined(PLATFORM_IMX) && defined(ENABLE_DEV_CONSOLE)
     if (interfaceGlobals.devMode)
@@ -194,10 +217,16 @@ void TrackerImpl::initInternal(Platform* platform, bool desktopMode)
 
 void TrackerImpl::update()
 {
+#ifdef PLATFORM_DESKTOP
+    // The VST3 editor replaces the physical display/control loop. Keep the
+    // original sample-stream, file-manager and sequencer services alive.
+    engine.updateSdStream();
+    sliceDetector.update();
+    newFileManager.update();
+    sequencer.update();
+#else
     if (desktopMode)
     {
-        // Keep the original sample-stream, file-manager and sequencer services
-        // alive, but never run the embedded display/control update loop.
         engine.updateSdStream();
         sliceDetector.update();
         newFileManager.update();
@@ -220,6 +249,7 @@ void TrackerImpl::update()
     mtInterface.update();
     engine.updateSdStream();
     sequencer.update();
+#endif
 }
 
 void TrackerImpl::updateAudioBuffers(void* left, void* right, int length)
@@ -260,5 +290,9 @@ void TrackerImpl::updateInputAudioBuffers(void* dataI2s, void* dataUsb, int leng
 
 void (*TrackerImpl::getStartDisplayFunc())(Platform*)
 {
+#ifdef PLATFORM_DESKTOP
+    return nullptr;
+#else
     return startDisplay;
+#endif
 }

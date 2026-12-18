@@ -444,7 +444,9 @@ void checkConfig()
         {
             mtConfig.interface.functionKeysBinding[i] = 0;
         }
+#ifndef PLATFORM_DESKTOP
         checkFuncitonKey(i);
+#endif
     }
 
     // metornome ----------------------------------------

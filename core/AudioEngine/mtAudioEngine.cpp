@@ -11,7 +11,9 @@
 #include "mtMidi.h"
 #include "mtMasterEnhancer.h"
 #include "mtStructs.h"
+#ifndef PLATFORM_DESKTOP
 #include "sampleRecorder/sampleRecorder.h"
+#endif
 #include "tempoSyncRateValues.h"
 #include "util.h"
 #include <Recorder.h>

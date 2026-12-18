@@ -8,9 +8,7 @@
 
 #include "mtStructs.h"
 
-#ifndef PLATFORM_DESKTOP
 #include "performanceMode/performanceEngine.h"
-#endif
 
 #include "convertOldFileVersionVolume.h"
 #include "mtConfig.h"

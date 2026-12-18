@@ -413,7 +413,7 @@ class InterfaceGlobals
 
     static constexpr char rndFxName[FX_NAME_SIZE + 4] = "Random Fx";
 
-    static constexpr char fxNames[FX_COUNT][FX_NAME_SIZE + 4] = { "- - None",
+    static constexpr char fxNames[46][36] = { "- - None",
                                                                   "! - Off",
                                                                   "V - Volume/Velocity",
                                                                   "P - Panning",
@@ -469,7 +469,7 @@ class InterfaceGlobals
                                                                   "0 - MIDI Chord",
                                                                   "x - Break pattern" };
 
-    static constexpr char fxShortNames[FX_COUNT][FX_NAME_SIZE + 4] = { "None",
+    static constexpr char fxShortNames[46][36] = { "None",
                                                                        "Off",
                                                                        "Volume",
                                                                        "Panning",

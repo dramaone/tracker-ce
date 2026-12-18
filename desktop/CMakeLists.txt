@@ -88,6 +88,7 @@ target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_CORE_ROOT}/source/mtWavetableEnvelopes.cpp
     ${DRAMA1_CORE_ROOT}/source/util_math.cpp
     ${DRAMA1_CORE_ROOT}/source/util_string.cpp
+    ${DRAMA1_CORE_ROOT}/source/scales.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/SynthVoice.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/mtAudioPerformanceMode.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/padToBeatNoteConverter.cpp

@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include "mtEnvelopeGenerator.h"
+#include <stddef.h>
 #include <stdint.h>
 
 //=====================================================================

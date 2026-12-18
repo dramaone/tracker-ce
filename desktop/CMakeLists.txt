@@ -68,12 +68,6 @@ file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS
 list(REMOVE_ITEM DRAMA1_AUDIO_LIBRARY_SOURCES
     ${DRAMA1_CORE_ROOT}/libs/Audio/spi_interrupt.cpp
 )
-file(GLOB_RECURSE DRAMA1_INTERFACE_SOURCES CONFIGURE_DEPENDS
-    ${DRAMA1_CORE_ROOT}/interface/*.cpp
-)
-file(GLOB_RECURSE DRAMA1_DISPLAY_SOURCES CONFIGURE_DEPENDS
-    ${DRAMA1_CORE_ROOT}/libs/NewDisplay/*.cpp
-)
 file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS
     ${DRAMA1_CORE_ROOT}/effector/*.cpp
 )
@@ -85,8 +79,6 @@ target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_FILE_MANAGER_SOURCES}
     ${DRAMA1_EFFECTOR_SOURCES}
     ${DRAMA1_AUDIO_LIBRARY_SOURCES}
-    ${DRAMA1_INTERFACE_SOURCES}
-    ${DRAMA1_DISPLAY_SOURCES}
     ${DRAMA1_CORE_ROOT}/source/Profiler.cpp
     ${DRAMA1_CORE_ROOT}/source/Recorder.cpp
     ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis/elapsedMillis.cpp
@@ -133,6 +125,8 @@ if(MSVC)
     target_compile_options(drama1_firmware_core_compile PRIVATE
         $<$<COMPILE_LANGUAGE:CXX>:/W4>
         $<$<COMPILE_LANGUAGE:CXX>:/FIcassert>
+        $<$<COMPILE_LANGUAGE:CXX>:/Gy>
+        $<$<COMPILE_LANGUAGE:CXX>:/Gw>
     )
 else()
     target_compile_options(drama1_firmware_core_compile PRIVATE
@@ -140,6 +134,8 @@ else()
         $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
         $<$<COMPILE_LANGUAGE:CXX>:-include>
         $<$<COMPILE_LANGUAGE:CXX>:cassert>
+        $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections>
+        $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>
     )
 endif()
 
@@ -183,5 +179,10 @@ if(DRAMA1_BUILD_BRIDGE_TESTS)
 
     add_executable(drama1_core_smoke_test tests/TrackerCoreSmokeTest.cpp)
     target_link_libraries(drama1_core_smoke_test PRIVATE drama1_firmware_core)
+    if(MSVC)
+        target_link_options(drama1_core_smoke_test PRIVATE /OPT:REF)
+    else()
+        target_link_options(drama1_core_smoke_test PRIVATE -Wl,--gc-sections)
+    endif()
     add_test(NAME drama1_core_smoke_test COMMAND drama1_core_smoke_test)
 endif()

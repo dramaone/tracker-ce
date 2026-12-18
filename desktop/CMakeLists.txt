@@ -61,6 +61,12 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportIt.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportMod.cpp
 )
+file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS
+    ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp
+)
+list(REMOVE_ITEM DRAMA1_AUDIO_LIBRARY_SOURCES
+    ${DRAMA1_CORE_ROOT}/libs/Audio/spi_interrupt.cpp
+)
 file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS
     ${DRAMA1_CORE_ROOT}/effector/*.cpp
 )
@@ -71,6 +77,7 @@ list(REMOVE_ITEM DRAMA1_EFFECTOR_SOURCES
 target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_FILE_MANAGER_SOURCES}
     ${DRAMA1_EFFECTOR_SOURCES}
+    ${DRAMA1_AUDIO_LIBRARY_SOURCES}
     ${DRAMA1_CORE_ROOT}/source/Profiler.cpp
     ${DRAMA1_CORE_ROOT}/source/mtWavetableEnvelopes.cpp
     ${DRAMA1_CORE_ROOT}/source/util_math.cpp

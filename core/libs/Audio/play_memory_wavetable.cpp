@@ -164,4 +164,5 @@ AUDIO_CORE_FLASH audio_block_t* AudioPlayMemory::updateWavetable()
 
         return block;
     }
+    return nullptr;
 }

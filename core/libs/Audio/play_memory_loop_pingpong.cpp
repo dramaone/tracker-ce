@@ -157,6 +157,7 @@ AUDIO_CORE_RAM audio_block_t* AudioPlayMemory::updateLoopPingPongNormal()
 
         return block;
     }
+    return nullptr;
 }
 AUDIO_CORE_RAM audio_block_t* AudioPlayMemory::updateLoopPingPongReverse()
 {

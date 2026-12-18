@@ -29,8 +29,14 @@
 
 #include "AudioStream.h"
 
-static inline void AudioStartUsingSPI(void) __attribute__((always_inline, unused));
-static inline void AudioStopUsingSPI(void) __attribute__((always_inline, unused));
+#if defined(_MSC_VER)
+#define AUDIO_SPI_INLINE_ATTR
+#else
+#define AUDIO_SPI_INLINE_ATTR __attribute__((always_inline, unused))
+#endif
+
+static inline void AudioStartUsingSPI(void) AUDIO_SPI_INLINE_ATTR;
+static inline void AudioStopUsingSPI(void) AUDIO_SPI_INLINE_ATTR;
 
 #ifdef SPI_HAS_NOTUSINGINTERRUPT
 

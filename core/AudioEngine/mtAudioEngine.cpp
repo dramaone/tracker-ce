@@ -1,4 +1,5 @@
 #include "mtAudioEngine.h"
+#include "mtSequencer.h"
 #include "Platform.h"
 #include "VoiceStreamManager.h"
 #ifdef FEATURE_SYNTH

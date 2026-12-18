@@ -210,9 +210,20 @@ static inline uint32_t signed_add_16_and_16(uint32_t a, uint32_t b)
   __attribute__((always_inline, unused));
 static inline uint32_t signed_add_16_and_16(uint32_t a, uint32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    auto sat16 = [](int32_t value) -> int16_t {
+        return static_cast<int16_t>(value > INT16_MAX ? INT16_MAX :
+                                    (value < INT16_MIN ? INT16_MIN : value));
+    };
+    const int16_t lo = sat16(static_cast<int16_t>(a & 0xFFFFu) + static_cast<int16_t>(b & 0xFFFFu));
+    const int16_t hi = sat16(static_cast<int16_t>((a >> 16) & 0xFFFFu) +
+                             static_cast<int16_t>((b >> 16) & 0xFFFFu));
+    return static_cast<uint16_t>(lo) | (static_cast<uint32_t>(static_cast<uint16_t>(hi)) << 16);
+#else
     int32_t out;
     asm volatile("qadd16 %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes (((a[31:16] - b[31:16]) << 16) | (a[15:0 - b[15:0]))  (saturates)
@@ -220,9 +231,20 @@ static inline int32_t signed_subtract_16_and_16(int32_t a, int32_t b)
   __attribute__((always_inline, unused));
 static inline int32_t signed_subtract_16_and_16(int32_t a, int32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    auto sat16 = [](int32_t value) -> int16_t {
+        return static_cast<int16_t>(value > INT16_MAX ? INT16_MAX :
+                                    (value < INT16_MIN ? INT16_MIN : value));
+    };
+    const int16_t lo = sat16(static_cast<int16_t>(a & 0xFFFFu) - static_cast<int16_t>(b & 0xFFFFu));
+    const int16_t hi = sat16(static_cast<int16_t>((a >> 16) & 0xFFFFu) -
+                             static_cast<int16_t>((b >> 16) & 0xFFFFu));
+    return static_cast<uint16_t>(lo) | (static_cast<uint32_t>(static_cast<uint16_t>(hi)) << 16);
+#else
     int32_t out;
     asm volatile("qsub16 %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes out = (((a[31:16]+b[31:16])/2) <<16) | ((a[15:0]+b[15:0])/2)
@@ -230,9 +252,17 @@ static inline int32_t signed_halving_add_16_and_16(int32_t a, int32_t b)
   __attribute__((always_inline, unused));
 static inline int32_t signed_halving_add_16_and_16(int32_t a, int32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    const int16_t lo = static_cast<int16_t>((static_cast<int32_t>(static_cast<int16_t>(a & 0xFFFFu)) +
+                                             static_cast<int32_t>(static_cast<int16_t>(b & 0xFFFFu))) >> 1);
+    const int16_t hi = static_cast<int16_t>((static_cast<int32_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) +
+                                             static_cast<int32_t>(static_cast<int16_t>((b >> 16) & 0xFFFFu))) >> 1);
+    return static_cast<uint16_t>(lo) | (static_cast<uint32_t>(static_cast<uint16_t>(hi)) << 16);
+#else
     int32_t out;
     asm volatile("shadd16 %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes out = (((a[31:16]-b[31:16])/2) <<16) | ((a[15:0]-b[15:0])/2)
@@ -240,9 +270,17 @@ static inline int32_t signed_halving_subtract_16_and_16(int32_t a, int32_t b)
   __attribute__((always_inline, unused));
 static inline int32_t signed_halving_subtract_16_and_16(int32_t a, int32_t b)
 {
+#ifdef PLATFORM_DESKTOP
+    const int16_t lo = static_cast<int16_t>((static_cast<int32_t>(static_cast<int16_t>(a & 0xFFFFu)) -
+                                             static_cast<int32_t>(static_cast<int16_t>(b & 0xFFFFu))) >> 1);
+    const int16_t hi = static_cast<int16_t>((static_cast<int32_t>(static_cast<int16_t>((a >> 16) & 0xFFFFu)) -
+                                             static_cast<int32_t>(static_cast<int16_t>((b >> 16) & 0xFFFFu))) >> 1);
+    return static_cast<uint16_t>(lo) | (static_cast<uint32_t>(static_cast<uint16_t>(hi)) << 16);
+#else
     int32_t out;
     asm volatile("shsub16 %0, %1, %2" : "=r"(out) : "r"(a), "r"(b));
     return out;
+#endif
 }
 
 // computes (sum + ((a[31:0] * b[15:0]) >> 16))

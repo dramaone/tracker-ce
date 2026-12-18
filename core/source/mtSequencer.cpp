@@ -11,15 +11,23 @@
 #include "mtStructs.h"
 #include "sampleRecorder/sampleRecorder.h"
 
+#ifndef PLATFORM_DESKTOP
 #include "configEditor/configEditor.h"
+#endif
 #include "core/songTimer.h"
 
+#ifndef PLATFORM_DESKTOP
 #include "patternEditor/patternEditor.h"
+#endif
 
+#ifndef PLATFORM_DESKTOP
 #include "core/interfacePopups.h"
+#endif
 
 #include "config.h"
+#ifndef PLATFORM_DESKTOP
 #include "core/interface.h"
+#endif
 #include "util.h"
 #include "util_math.h"
 
@@ -35,14 +43,18 @@ Sequencer::strPattern seq[2];
 #include "playModeDefs.h"
 
 extern audioEngine engine;
+#ifndef PLATFORM_DESKTOP
 extern cPatternEditor patternEditor;
+#endif
 
 extern cSampleRecorder sampleRecorder;
 cSampleRecorder* SR = &sampleRecorder;
 
+#ifndef PLATFORM_DESKTOP
 #include "performanceMode/performanceMode.h"
 extern cPerformanceMode performanceMode;
 static cPerformanceMode* PM = &performanceMode;
+#endif
 
 extern void cbkSetCurrentExporterOnLastStep();
 

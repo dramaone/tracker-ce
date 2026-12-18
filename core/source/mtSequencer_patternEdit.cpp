@@ -1142,7 +1142,7 @@ uint8_t Sequencer::changeInstrumentInSpecificOrder(int8_t actualValue,
         return MIDI_INSTRUMENTS_START_IDX;
     }
 
-    uint8_t uiChangeInstrumentOrder[instrumentCount];
+    uint8_t uiChangeInstrumentOrder[kTotalInstrumentsCount];
     [[maybe_unused]] bool initArray = [&]() -> bool
     {
         int pos = 0;

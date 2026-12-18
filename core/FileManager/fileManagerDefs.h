@@ -21,7 +21,7 @@ struct strInstrumentFile
     struct strInstrumentDataAndHeader
     {
         strProjectFileHeader instrHeader;
-        strInstrument instrument;
+        strInstrumentFileData instrument;
 
     } instrumentDataAndHeader;
 

@@ -125,7 +125,7 @@ const uint8_t PATTERN_INDEX_MIN = 1;
 const uint8_t PATTERN_INDEX_MAX = 255;
 
 const uint8_t FX_MAX = 49;
-static constexpr uint8_t FX_COUNT = 46;
+inline constexpr uint8_t FX_COUNT = 46;
 const uint8_t FX_COUNT_HIDDEN_FXes = 1; // ile fxów na końcu listy jest ukrytych
 
 const uint8_t FX_VALUE_MAX = 127;
@@ -140,7 +140,7 @@ const uint8_t INSTRUMENT_NAME_SIZE = 19;
 const uint8_t PATTERN_NAME_LENGTH = 30;
 const uint8_t TRACK_NAME_LENGTH = 7;
 const uint8_t SAMPLE_NAME_SIZE = 31;
-static constexpr uint8_t FX_NAME_SIZE = 32;
+inline constexpr uint8_t FX_NAME_SIZE = 32;
 const uint8_t GRID_NAME_SIZE = 32;
 
 const uint8_t PATCH_SIZE = 255;

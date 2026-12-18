@@ -227,7 +227,8 @@ void TrackerImpl::update()
     engine.updateSdStream();
     sliceDetector.update();
     newFileManager.update();
-    sequencer.update();
+    // Sequencer timing and playback are advanced by the audio callback;
+    // the embedded sequencer update also drives the physical UI.
 #else
     if (desktopMode)
     {

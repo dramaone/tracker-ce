@@ -119,6 +119,7 @@ target_include_directories(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_CORE_ROOT}/AudioEngine
     ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer
+    ${CMAKE_CURRENT_SOURCE_DIR}/platform
     ${CMAKE_CURRENT_SOURCE_DIR}/../util/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../util/3rdparty
     ${CMAKE_CURRENT_SOURCE_DIR}/../synth/include

@@ -33,6 +33,13 @@
 
 #include "polyassert.h"
 
+#ifdef PLATFORM_DESKTOP
+uint8_t isEditMode();
+uint8_t isMultiSelection();
+int16_t getActualTrack();
+void cbkTurnOffPerformanceMode();
+#endif
+
 #include <cr_section_macros.h>
 
 Sequencer sequencer;

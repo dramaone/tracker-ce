@@ -31,7 +31,7 @@ void cbkSetCurrentExporterOnLastStep() {}
 
 uint8_t isEditMode() { return 0; }
 uint8_t isMultiSelection() { return 0; }
-int16_t getActualTrack() { return mtProject.values.actualTrack; }
+int16_t getActualTrack() { return 0; }
 
 void cSongTimer::start() {}
 void cSongTimer::stop() {}

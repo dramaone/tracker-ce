@@ -738,6 +738,76 @@ static_assert(sizeof(strInstrument) == 392,
 static_assert(sizeof(strInstrument) == 372, "strInstrument size must remain 372 bytes");
 #endif
 
+// The .pti file format is a fixed 32-bit firmware layout. Do not serialize the
+// desktop runtime strInstrument directly: its sample.address pointer is 64-bit.
+#pragma pack(push, 4)
+struct strInstrumentFileData
+{
+    uint8_t isActive;
+
+    struct strSampleBankSlot
+    {
+        uint8_t type;
+        char file_name[32];
+        uint32_t address;
+        uint32_t length;
+        uint16_t wavetable_window_size;
+        uint32_t wavetableWindowNumber;
+    } sample;
+
+    char name[4];
+    uint8_t playMode;
+    uint16_t startPoint;
+    uint16_t loopPoint1;
+    uint16_t loopPoint2;
+    uint16_t endPoint;
+    uint32_t wavetableCurrentWindow;
+    envelopeGenerator::strEnv envelope[envMax];
+
+    struct strEnvBasedLfo
+    {
+        uint8_t shape;
+        uint8_t speed;
+        uint8_t wtBend;
+        uint8_t wtSust;
+        float amount;
+    } lfo[envMax];
+
+    float cutOff;
+    float resonance;
+    uint8_t filterType;
+    uint8_t filterEnable;
+    int8_t tune;
+    int8_t fineTune;
+    uint8_t volume;
+    uint16_t glide;
+    int16_t panning;
+    uint8_t delaySend;
+    uint8_t slicePlayThru;
+    uint16_t slices[MAX_SLICE_NUMBER];
+    uint8_t sliceNumber;
+    uint8_t selectedSlice;
+
+    struct strGranular
+    {
+        uint16_t grainLength;
+        uint16_t currentPosition;
+        uint8_t shape;
+        uint8_t type;
+    } granular;
+
+    uint8_t reverbSend;
+    uint8_t overdrive;
+    uint8_t bitDepth;
+    int8_t tuneResample;
+};
+#pragma pack(pop)
+
+static_assert(sizeof(strInstrumentFileData) == 372,
+              "The .pti wire structure must remain the 372-byte firmware layout");
+static_assert(offsetof(strInstrumentFileData, sample.address) == 36,
+              "Unexpected .pti sample address offset");
+
 //----------------------------------------------------------------------------------
 const strInstrument defaultInstrumentParams = {
     .isActive = 0,

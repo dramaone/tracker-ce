@@ -4,8 +4,10 @@
 #include "core/interfacePopups.h"
 
 #include "fileManager.h"
+#ifndef PLATFORM_DESKTOP
 #include "patternEditor/patternEditor.h"
 static cPatternEditor* PTE = &patternEditor;
+#endif
 
 const uint8_t UNDO_CAPACITY = 20;
 __NOINIT(EXTERNAL_RAM) Sequencer::strPattern undoPatternBuffer[UNDO_CAPACITY];
@@ -66,6 +68,9 @@ void cFileManager::storePatternSelection(uint8_t index)
 }
 void cFileManager::restorePatternSelection(uint8_t index)
 {
+#ifdef PLATFORM_DESKTOP
+    (void)index;
+#else
     strTrackerPattern* dest = &PTE->trackerPattern;
     strUndoPatternBuffer_Selection* src = &undoPatternBufferSelection[index];
 
@@ -155,7 +160,9 @@ void cFileManager::undoSongPattern()
 #ifdef FILEMANAGER_DEBUGLOG
         report("no song undo data");
 #endif
+#ifndef PLATFORM_DESKTOP
         mtPopups.show(0, "No undo data :(");
+#endif
         return;
     }
 
@@ -219,7 +226,9 @@ void cFileManager::undoPattern()
     }
     else
     {
+#ifndef PLATFORM_DESKTOP
         mtPopups.show(0, "No undo data.");
+#endif
     }
 
     if (doUndo)
@@ -255,7 +264,9 @@ void cFileManager::redoPattern()
     }
     else
     {
+#ifndef PLATFORM_DESKTOP
         mtPopups.show(0, "No redo data.");
+#endif
     }
 
     if (doRedo)

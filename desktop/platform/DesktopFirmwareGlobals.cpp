@@ -16,3 +16,6 @@ int16_t sin_q15(int16_t value)
     const double sample = std::sin(angle) * 32767.0;
     return static_cast<int16_t>(sample);
 }
+
+// Audio export is handled by the DAW host in the desktop plugin.
+void cbkSetCurrentExporterOnLastStep() {}

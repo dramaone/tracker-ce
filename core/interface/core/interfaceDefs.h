@@ -361,7 +361,7 @@ class InterfaceGlobals
         return 0;
     }
 
-    static constexpr uint8_t fxIDs[FX_COUNT] = {
+    inline static constexpr uint8_t fxIDs[FX_COUNT] = {
         Sequencer::strFxConsts::enFxType::FX_TYPE_NONE,
         Sequencer::strFxConsts::enFxType::FX_TYPE_OFF,
         Sequencer::strFxConsts::enFxType::FX_TYPE_VOLUME,
@@ -411,9 +411,9 @@ class InterfaceGlobals
 
     };
 
-    static constexpr char rndFxName[FX_NAME_SIZE + 4] = "Random Fx";
+    inline static constexpr char rndFxName[FX_NAME_SIZE + 4] = "Random Fx";
 
-    static constexpr char fxNames[FX_COUNT][FX_NAME_SIZE + 4] = { "- - None",
+    inline static constexpr char fxNames[FX_COUNT][FX_NAME_SIZE + 4] = { "- - None",
                                                                   "! - Off",
                                                                   "V - Volume/Velocity",
                                                                   "P - Panning",
@@ -469,7 +469,7 @@ class InterfaceGlobals
                                                                   "0 - MIDI Chord",
                                                                   "x - Break pattern" };
 
-    static constexpr char fxShortNames[FX_COUNT][FX_NAME_SIZE + 4] = { "None",
+    inline static constexpr char fxShortNames[FX_COUNT][FX_NAME_SIZE + 4] = { "None",
                                                                        "Off",
                                                                        "Volume",
                                                                        "Panning",
@@ -525,7 +525,7 @@ class InterfaceGlobals
                                                                        "MIDI Chord",
                                                                        "Break pattern" };
 
-    static constexpr const char* ptrAllFxNames[FX_COUNT + 1] = {
+    inline static constexpr const char* ptrAllFxNames[FX_COUNT + 1] = {
         rndFxName,       &fxNames[0][0],  &fxNames[1][0],  &fxNames[2][0],  &fxNames[3][0],
         &fxNames[4][0],  &fxNames[5][0],  &fxNames[6][0],  &fxNames[7][0],  &fxNames[8][0],
         &fxNames[9][0],  &fxNames[10][0], &fxNames[11][0], &fxNames[12][0], &fxNames[13][0],
@@ -538,7 +538,7 @@ class InterfaceGlobals
         &fxNames[43][0], &fxNames[44][0], &fxNames[45][0]
     };
 
-    static constexpr const char* ptrAllFxNamesShort[FX_COUNT + 1] = {
+    inline static constexpr const char* ptrAllFxNamesShort[FX_COUNT + 1] = {
         rndFxName,
         &fxShortNames[0][0],
         &fxShortNames[1][0],

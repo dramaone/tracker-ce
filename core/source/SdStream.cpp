@@ -215,11 +215,11 @@ bool SdStream::handleFileDecapsulation(const char* path,
             InstrumentFileValidation::validate((const uint8_t*)&instrFile,
                                                bytesRead,
                                                fileSize,
-                                               sizeof(strInstrument),
+                                               sizeof(strInstrumentFileData),
                                                INSTRUMENT_FILE_VERSION,
                                                validation))
         {
-            strInstrument& instrumentData = instrFile.instrumentDataAndHeader.instrument;
+            strInstrumentFileData& instrumentData = instrFile.instrumentDataAndHeader.instrument;
 
             uint32_t instrumentSampleDataOffset = validation.dataOffset;
 

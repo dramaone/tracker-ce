@@ -26,8 +26,9 @@ int16_t sin_q15(int16_t value)
 // Audio export is handled by the DAW host in the desktop plugin.
 void cbkSetCurrentExporterOnLastStep() {}
 
-bool isEditMode() { return false; }
-bool isMultiSelection() { return false; }
+uint8_t isEditMode() { return 0; }
+uint8_t isMultiSelection() { return 0; }
+int16_t getActualTrack() { return mtProject.values.actualTrack; }
 
 void cSampleRecorder::update() {}
 void cSampleRecorder::start(uint32_t) {}

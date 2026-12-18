@@ -90,8 +90,10 @@ void cFileManager::update()
 
         case fmImportSampleFromSampleEditor: sampleMemorySave.update(); break;
 
+#ifndef PLATFORM_DESKTOP
         case fmImportModFile: updateImportModFile(); break;
         case fmExportModFile: updateExportModFile(); break;
+#endif
 
         case fmReloadSamples: sampleMemoryReload.update(); break;
 

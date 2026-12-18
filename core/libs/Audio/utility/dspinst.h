@@ -32,7 +32,7 @@
 #if defined(_MSC_VER)
 #define DSPINST_INLINE_ATTR
 #else
-#define DSPINST_INLINE_ATTR DSPINST_INLINE_ATTR
+#define DSPINST_INLINE_ATTR __attribute__((always_inline, unused))
 #endif
 
 // computes limit((val >> rshift), 2**bits)

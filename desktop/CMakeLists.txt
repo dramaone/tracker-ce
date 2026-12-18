@@ -57,9 +57,16 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerInstrument.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/mtFileManagerOldVersionRecovery.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/instrumentFileValidation.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExportToMod.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportIt.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportMod.cpp
 )
 file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS
     ${DRAMA1_CORE_ROOT}/effector/*.cpp
+)
+list(REMOVE_ITEM DRAMA1_EFFECTOR_SOURCES
+    ${DRAMA1_CORE_ROOT}/effector/ptfx_loader.cpp
+    ${DRAMA1_CORE_ROOT}/effector/ptfx_manager.cpp
 )
 target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_FILE_MANAGER_SOURCES}

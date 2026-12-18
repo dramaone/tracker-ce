@@ -1,10 +1,13 @@
+#ifdef PLATFORM_DESKTOP
+#include "DesktopInterfaceStubs.h"
+#else
 #include "core/interfaceDefs.h"
+#include "patternEditor/patternEditor.h"
+#endif
 #include "fileManager.h"
 #include "mtAudioEngine.h"
 #include "mtSequencer.h"
 #include "mtStructs.h"
-#include "patternEditor/patternEditor.h"
-
 #include "ctype.h"
 #include "util_math.h"
 #include <cr_section_macros.h>

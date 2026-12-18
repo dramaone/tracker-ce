@@ -28,6 +28,9 @@ struct strInstrumentFile
     uint32_t crc;
 };
 
+static_assert(sizeof(strInstrumentFile) == 392,
+              "The .pti file metadata record must retain its 392-byte firmware layout");
+
 struct strProjectFile
 {
     struct strProjectDataAndHeader

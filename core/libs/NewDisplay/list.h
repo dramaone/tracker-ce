@@ -12,7 +12,7 @@ typedef struct
     int8_t iconPositionInList;
     uint8_t iconNum;
 
-} special_icon_t;
+};
 
 struct strList
 {

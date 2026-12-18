@@ -1,11 +1,16 @@
 #include "mtStructs.h"
 #include "platform_math.h"
+#include "sampleRecorder/sampleRecorder.h"
+#include "core/songTimer.h"
 
 #include <cmath>
 #include <cstdint>
 
 strMtProject mtProject{};
 strMtConfig mtConfig{};
+cSampleRecorder sampleRecorder;
+cSongTimer songTimer;
+elapsedMillisAudio songTimeCounter;
 
 void disableAudioInterrupt() {}
 void enableAudioInterrupt() {}
@@ -23,3 +28,13 @@ void cbkSetCurrentExporterOnLastStep() {}
 
 bool isEditMode() { return false; }
 bool isMultiSelection() { return false; }
+
+void cSampleRecorder::update() {}
+void cSampleRecorder::start(uint32_t) {}
+void cSampleRecorder::stop() {}
+void cSampleRecorder::initDisplayControls() {}
+
+void cSongTimer::start() {}
+void cSongTimer::stop() {}
+
+void cbkTurnOffPerformanceMode() {}

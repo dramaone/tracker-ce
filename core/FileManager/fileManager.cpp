@@ -638,7 +638,9 @@ bool cFileManager::projectExist(char* path, char* name)
 
 void cFileManager::loadProjectValues()
 {
+#ifndef PLATFORM_DESKTOP
     projectEditor.loadProjectValues();
+#endif
 }
 
 bool cFileManager::isInstrumentStereo(int idx)

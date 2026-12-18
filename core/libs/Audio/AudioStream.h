@@ -107,12 +107,21 @@ class AudioConnection
     bool isConnected;
 };
 
+#ifdef PLATFORM_DESKTOP
+#define AudioMemory(num)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        static audio_block_t data[num];                                                            \
+        AudioStream::initialize_memory(data, num);                                                 \
+    } while (0)
+#else
 #define AudioMemory(num)                                                                           \
     (                                                                                              \
       {                                                                                            \
           static DMAMEM audio_block_t data[num];                                                   \
           AudioStream::initialize_memory(data, num);                                               \
       })
+#endif
 
 #define AudioMemoryUsage()         (AudioStream::memory_used)
 #define AudioMemoryUsageMax()      (AudioStream::memory_used_max)

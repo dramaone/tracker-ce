@@ -32,6 +32,7 @@
 #include "config.h"
 #include "mtAudioEngine.h"
 #include <mtAudioExport.h>
+#include <bit>
 
 #define MAX_AUDIO_MEMORY 229376
 
@@ -108,7 +109,7 @@ AUDIO_CORE_RAM audio_block_t* AudioStream::allocate(void)
         index++;
         p++;
     }
-    n = __builtin_clz(avail);
+    n = std::countl_zero(avail);
     avail &= ~(0x80000000 >> n);
     *p = avail;
     if (!avail)

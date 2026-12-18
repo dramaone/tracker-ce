@@ -1737,7 +1737,9 @@ void Sequencer::showPreRollPopup()
       0.0f,
       (float)std::numeric_limits<uint8_t>::max());
 
+#ifndef PLATFORM_DESKTOP
     mtPopups.show(0, "Counting in", std::max<uint8_t>(1, stepSec));
+#endif
 }
 
 void Sequencer::recEnable(bool enable)
@@ -1981,6 +1983,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
                 player.onSongEnd();
         }
 
+#ifndef PLATFORM_DESKTOP
         if (patternSwitched && mtInterface.isPerformanceModeScreenActive())
         {
             for (uint8_t a = 0; a < kPerformanceTracks; a++)
@@ -1989,6 +1992,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             }
             PM->refreshTrackPattern = 1;
         }
+#endif
     }
 }
 
@@ -2914,6 +2918,7 @@ AUDIO_CORE_FLASH void Sequencer::handleNoteOn(
                     engine.setLastUsedVoice(trackIdx);
                 }
 
+#ifndef PLATFORM_DESKTOP
                 if (isEditMode() && trackIdx >= sel->firstTrack && trackIdx <= sel->lastTrack &&
                     mtInterface.isPatternScreenActive() &&
                     mtPopups.getStepPopupState() == stepPopupNone)
@@ -2934,6 +2939,9 @@ AUDIO_CORE_FLASH void Sequencer::handleNoteOn(
                         step->volume = velocityToVolume(velocity);
                     }
                 }
+#else
+                (void)trackIdx;
+#endif
                 break;
             }
         }
@@ -3701,7 +3709,9 @@ void Sequencer::handleMidiInStart(bool continuePlay, bool songMode)
         }
         else
         {
+#ifndef PLATFORM_DESKTOP
             mtPopups.show(0, "Load pattern from song first");
+#endif
         }
     }
     else

@@ -31,6 +31,9 @@ add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/source/mtSliceManager.cpp
     ${DRAMA1_CORE_ROOT}/source/SdStream.cpp
     ${DRAMA1_CORE_ROOT}/source/wavHeaderReader.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerInstrument.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/mtFileManagerOldVersionRecovery.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/instrumentFileValidation.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/mtAudioEngine.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/mtAudioSequencer.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/mtAudioNoteOnHandle.cpp

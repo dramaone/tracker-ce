@@ -8,7 +8,9 @@
 
 #include "mtStructs.h"
 
+#ifndef PLATFORM_DESKTOP
 #include "performanceMode/performanceEngine.h"
+#endif
 
 #include "convertOldFileVersionVolume.h"
 #include "mtConfig.h"
@@ -18,7 +20,9 @@ void firmwareVersionChange();
 void memoryStructureChange();
 void eepromStructureChange();
 
+#ifndef PLATFORM_DESKTOP
 extern void checkFuncitonKey(int key);
+#endif
 
 static ConfigManager* configManager;
 

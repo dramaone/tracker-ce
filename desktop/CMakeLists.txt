@@ -122,6 +122,32 @@ else()
     target_compile_options(drama1_firmware_core_compile PRIVATE -Wall -Wextra -include cassert)
 endif()
 
+# Link the compiled original firmware objects into a desktop core library.
+add_library(drama1_firmware_core STATIC
+    $<TARGET_OBJECTS:drama1_firmware_core_compile>
+)
+target_link_libraries(drama1_firmware_core PUBLIC drama1_audio_bridge)
+target_compile_features(drama1_firmware_core PUBLIC cxx_std_20)
+target_compile_definitions(drama1_firmware_core PUBLIC PLATFORM_DESKTOP=1)
+target_include_directories(drama1_firmware_core PUBLIC
+    ${DRAMA1_CORE_ROOT}/include
+    ${DRAMA1_CORE_ROOT}/config
+    ${DRAMA1_CORE_ROOT}/source
+    ${DRAMA1_CORE_ROOT}/synth
+    ${DRAMA1_CORE_ROOT}/libs
+    ${DRAMA1_CORE_ROOT}/libs/Audio
+    ${DRAMA1_CORE_ROOT}/libs/Audio/utility
+    ${DRAMA1_CORE_ROOT}/libs/Audio/Polyverb
+    ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis
+    ${DRAMA1_CORE_ROOT}/libs/NewDisplay
+    ${DRAMA1_CORE_ROOT}/interface
+    ${DRAMA1_CORE_ROOT}/effector
+    ${DRAMA1_CORE_ROOT}/FileManager
+    ${DRAMA1_CORE_ROOT}/AudioEngine
+    ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues
+    ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer
+)
+
 option(DRAMA1_BUILD_BRIDGE_TESTS "Build standalone audio bridge tests" ON)
 if(DRAMA1_BUILD_BRIDGE_TESTS)
     enable_testing()
@@ -133,4 +159,8 @@ if(DRAMA1_BUILD_BRIDGE_TESTS)
     )
     target_link_libraries(drama1_audio_bridge_tests PRIVATE drama1_audio_bridge)
     add_test(NAME drama1_audio_bridge_tests COMMAND drama1_audio_bridge_tests)
+
+    add_executable(drama1_core_smoke_test tests/TrackerCoreSmokeTest.cpp)
+    target_link_libraries(drama1_core_smoke_test PRIVATE drama1_firmware_core)
+    add_test(NAME drama1_core_smoke_test COMMAND drama1_core_smoke_test)
 endif()

@@ -12,7 +12,9 @@
 #include "fileTransfer.h"
 #include "instrumentFileValidation.h"
 
+#ifndef PLATFORM_DESKTOP
 #include "projectEditor/projectEditor.h"
+#endif
 
 __NOINIT(EXTERNAL_RAM) uint8_t externalRamFileManagerSrcBuff[READ_WRITE_BUFOR_SIZE]; // 32768
 __NOINIT(EXTERNAL_RAM) uint8_t externalRamFileManagerBuffL[READ_WRITE_BUFOR_SIZE];   // 32768

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(DRAMA1DesktopAudioBridge LANGUAGES CXX)
+project(DRAMA1DesktopAudioBridge LANGUAGES C CXX)
 
 set(DRAMA1_CORE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../core)
 
@@ -79,6 +79,10 @@ target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_EFFECTOR_SOURCES}
     ${DRAMA1_AUDIO_LIBRARY_SOURCES}
     ${DRAMA1_CORE_ROOT}/source/Profiler.cpp
+    ${DRAMA1_CORE_ROOT}/source/Recorder.cpp
+    ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis/elapsedMillis.cpp
+    ${DRAMA1_CORE_ROOT}/libs/Audio/data_waveforms.c
+    platform/DesktopFirmwareGlobals.cpp
     ${DRAMA1_CORE_ROOT}/source/mtWavetableEnvelopes.cpp
     ${DRAMA1_CORE_ROOT}/source/util_math.cpp
     ${DRAMA1_CORE_ROOT}/source/util_string.cpp

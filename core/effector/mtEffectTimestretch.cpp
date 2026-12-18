@@ -71,7 +71,9 @@ bool mtEffectTimestretch::startProcess()
 
     if (targetSamples > EDIT_BUFF_SIZE / 2)
     {
+#ifndef PLATFORM_DESKTOP
         mtPopups.show(0, "Stretched sample is too long!");
+#endif
 
         finished = true;
         return false;

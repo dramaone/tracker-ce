@@ -5,6 +5,7 @@
 #include <cstdint>
 
 strMtProject mtProject{};
+strMtConfig mtConfig{};
 
 void disableAudioInterrupt() {}
 void enableAudioInterrupt() {}

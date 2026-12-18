@@ -23,7 +23,6 @@ add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/source/Tracker.cpp
     ${DRAMA1_CORE_ROOT}/source/mtSequencer.cpp
     ${DRAMA1_CORE_ROOT}/source/mtSequencer_patternEdit.cpp
-    ${DRAMA1_CORE_ROOT}/source/mtMidi.cpp
     ${DRAMA1_CORE_ROOT}/source/mtStructs.cpp
     ${DRAMA1_CORE_ROOT}/source/mtConfig.cpp
     ${DRAMA1_CORE_ROOT}/source/mtEnvelopeGenerator.cpp
@@ -84,6 +83,8 @@ target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis/elapsedMillis.cpp
     ${DRAMA1_CORE_ROOT}/libs/Audio/data_waveforms.c
     platform/DesktopFirmwareGlobals.cpp
+    platform/DesktopMidiAdapter.cpp
+    ${DRAMA1_CORE_ROOT}/libs/Audio/utility/sqrt_integer.c
     ${DRAMA1_CORE_ROOT}/source/mtWavetableEnvelopes.cpp
     ${DRAMA1_CORE_ROOT}/source/util_math.cpp
     ${DRAMA1_CORE_ROOT}/source/util_string.cpp

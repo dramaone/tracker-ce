@@ -6,7 +6,7 @@
 #define LIST_LENGTH_MAX    50
 #define BITMAP_ICON_OFFSET 5
 
-typedef struct
+struct special_icon_t
 {
     uint8_t useSpecialIcons = 0;
     int8_t iconPositionInList;

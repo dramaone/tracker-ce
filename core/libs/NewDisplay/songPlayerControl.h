@@ -3,13 +3,13 @@
 
 #include "displayControls.h"
 
-typedef struct
+struct text_icon_t
 {
     uint8_t useSpecialIcons = 0;
     int8_t iconPositionInList;
     uint8_t iconNum;
 
-} text_icon_t;
+};
 
 typedef struct
 {

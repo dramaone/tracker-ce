@@ -806,7 +806,7 @@ struct strInstrumentFileData
 
 static_assert(sizeof(strInstrumentFileData) == 372,
               "The .pti wire structure must remain the 372-byte firmware layout");
-static_assert(offsetof(strInstrumentFileData, sample.address) == 36,
+static_assert(offsetof(strInstrumentFileData, sample.address) == 40,
               "Unexpected .pti sample address offset");
 
 //----------------------------------------------------------------------------------

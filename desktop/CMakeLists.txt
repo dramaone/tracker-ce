@@ -129,9 +129,17 @@ target_include_directories(drama1_firmware_core_compile PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../synth/include
 )
 if(MSVC)
-    target_compile_options(drama1_firmware_core_compile PRIVATE /W4 /FIcassert)
+    target_compile_options(drama1_firmware_core_compile PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:/W4>
+        $<$<COMPILE_LANGUAGE:CXX>:/FIcassert>
+    )
 else()
-    target_compile_options(drama1_firmware_core_compile PRIVATE -Wall -Wextra -include cassert)
+    target_compile_options(drama1_firmware_core_compile PRIVATE
+        $<$<COMPILE_LANGUAGE:CXX>:-Wall>
+        $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
+        $<$<COMPILE_LANGUAGE:CXX>:-include>
+        $<$<COMPILE_LANGUAGE:CXX>:cassert>
+    )
 endif()
 
 # Link the compiled original firmware objects into a desktop core library.

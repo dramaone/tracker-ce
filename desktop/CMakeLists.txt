@@ -50,6 +50,30 @@ add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer/mtMasterEnhancer.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer/mtSurroundSound.cpp
 )
+file(GLOB DRAMA1_FILE_MANAGER_SOURCES CONFIGURE_DEPENDS
+    ${DRAMA1_CORE_ROOT}/FileManager/*.cpp
+)
+list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
+    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerInstrument.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/mtFileManagerOldVersionRecovery.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/instrumentFileValidation.cpp
+)
+file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS
+    ${DRAMA1_CORE_ROOT}/effector/*.cpp
+)
+target_sources(drama1_firmware_core_compile PRIVATE
+    ${DRAMA1_FILE_MANAGER_SOURCES}
+    ${DRAMA1_EFFECTOR_SOURCES}
+    ${DRAMA1_CORE_ROOT}/source/Profiler.cpp
+    ${DRAMA1_CORE_ROOT}/source/mtWavetableEnvelopes.cpp
+    ${DRAMA1_CORE_ROOT}/source/util_math.cpp
+    ${DRAMA1_CORE_ROOT}/source/util_string.cpp
+    ${DRAMA1_CORE_ROOT}/AudioEngine/SynthVoice.cpp
+    ${DRAMA1_CORE_ROOT}/AudioEngine/mtAudioPerformanceMode.cpp
+    ${DRAMA1_CORE_ROOT}/AudioEngine/padToBeatNoteConverter.cpp
+    ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues/convertOldFileVersionVolume.cpp
+)
+
 target_compile_features(drama1_firmware_core_compile PRIVATE cxx_std_20)
 target_compile_definitions(drama1_firmware_core_compile PRIVATE PLATFORM_DESKTOP=1)
 target_include_directories(drama1_firmware_core_compile PRIVATE

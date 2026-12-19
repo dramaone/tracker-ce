@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(DRAMA1DesktopAudioBridge LANGUAGES C CXX)
+project(DRAMA1DesktopAudioBridge VERSION 0.1.0 LANGUAGES C CXX)
 
 set(DRAMA1_CORE_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../core)
 

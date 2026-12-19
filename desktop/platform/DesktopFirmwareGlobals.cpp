@@ -7,6 +7,10 @@
 #include <cmath>
 #include <cstdint>
 
+// The desktop build omits the hardware-backed interface popup implementation.
+// Keep the firmware's function-key validation count available to shared config code.
+extern const uint8_t kMenuModulesCount = 11;
+
 strMtProject mtProject{};
 strMtConfig mtConfig{};
 DesktopPatternEditorState patternEditor;

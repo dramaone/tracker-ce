@@ -59,6 +59,7 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExportToMod.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportIt.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportMod.cpp
+    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExport.cpp
 )
 file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS
     ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp
@@ -91,6 +92,7 @@ target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis/elapsedMillis.cpp
     ${DRAMA1_CORE_ROOT}/libs/Audio/data_waveforms.c
     platform/DesktopFirmwareGlobals.cpp
+    platform/DesktopFileManagerStubs.cpp
     platform/DesktopMidiAdapter.cpp
     ${DRAMA1_CORE_ROOT}/libs/Audio/utility/sqrt_integer.c
     ${DRAMA1_CORE_ROOT}/source/mtWavetableEnvelopes.cpp

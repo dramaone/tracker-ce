@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Configure desktop bridge
-        run: cmake -S desktop -B build/desktop -DDRAMA1_BUILD_BRIDGE_TESTS=ON
+        run: cmake -S desktop -B build/desktop -DDRAMA1_BUILD_BRIDGE_TESTS=ON -DDRAMA1_BUILD_VST3=ON
       - name: Build desktop bridge and firmware callback adapter
         run: cmake --build build/desktop --config Release
       - name: Run bridge tests

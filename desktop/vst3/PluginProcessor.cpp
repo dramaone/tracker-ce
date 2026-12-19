@@ -3,6 +3,9 @@
 #include "DesktopPlatform.h"
 #include "TrackerImpl.h"
 #include "TrackerAudioCallback.h"
+#include "mtSequencer.h"
+
+extern Sequencer sequencer;
 
 #include <filesystem>
 #include <array>
@@ -178,17 +181,28 @@ private:
                        18, juce::Justification::left);
             g.setColour(juce::Colour(0xff52666a));
             g.drawHorizontalLine(y, (float)left, (float)(left + gridWidth));
-            const int noteStep = (row * 3 + 1) % 16;
-            const int noteX = left + labelWidth + noteStep * stepWidth;
-            if (row != 1 && row != 3 && row != 6)
+            const auto* pattern = sequencer.getActualPattern();
+            if (pattern != nullptr)
             {
-                g.setColour(juce::Colour(0xffd5a43b));
-                g.fillRoundedRectangle((float)noteX + 2.0f, (float)y + 5.0f,
-                                       (float)stepWidth - 4.0f, 32.0f, 3.0f);
-                g.setColour(juce::Colour(0xff20292d));
-                g.setFont(juce::Font(10.0f, juce::Font::bold));
-                g.drawText(notes[(size_t)row], noteX, y + 12, stepWidth,
-                           16, juce::Justification::centred);
+                const auto& track = pattern->track[row];
+                for (int step = 0; step < 16; ++step)
+                {
+                    const auto& event = track.step[step];
+                    if (event.note < 0 && !event.hasAnyFx())
+                        continue;
+
+                    const int noteX = left + labelWidth + step * stepWidth;
+                    g.setColour(juce::Colour(0xffd5a43b));
+                    g.fillRoundedRectangle((float)noteX + 2.0f, (float)y + 5.0f,
+                                           (float)stepWidth - 4.0f, 32.0f, 3.0f);
+                    g.setColour(juce::Colour(0xff20292d));
+                    g.setFont(juce::Font(10.0f, juce::Font::bold));
+                    juce::String cell = event.note >= 0
+                        ? juce::String(event.note)
+                        : juce::String("FX");
+                    g.drawText(cell, noteX, y + 12, stepWidth,
+                               16, juce::Justification::centred);
+                }
             }
         }
     }

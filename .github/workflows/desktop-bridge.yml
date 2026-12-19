@@ -21,3 +21,5 @@ jobs:
         run: cmake --build build/desktop --config Release
       - name: Run bridge tests
         run: ctest --test-dir build/desktop -C Release --output-on-failure
+
+# Re-run after isolating desktop export and correcting waveform linkage.

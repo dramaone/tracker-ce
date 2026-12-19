@@ -5,6 +5,7 @@
 #include "TrackerAudioCallback.h"
 
 #include <filesystem>
+#include <array>
 
 namespace
 {
@@ -80,9 +81,138 @@ void DRAMA1AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         buffer.clear(channel, 0, buffer.getNumSamples());
 }
 
+namespace
+{
+class DRAMA1Editor final : public juce::AudioProcessorEditor
+{
+public:
+    explicit DRAMA1Editor(DRAMA1AudioProcessor& processor)
+        : juce::AudioProcessorEditor(processor)
+    {
+        setSize(1000, 650);
+        setResizable(true, true);
+        setResizeLimits(820, 540, 1600, 1000);
+    }
+
+    void paint(juce::Graphics& g) override
+    {
+        const auto bounds = getLocalBounds().toFloat();
+        g.fillAll(juce::Colour(0xff20292d));
+        g.setColour(juce::Colour(0xff29363b));
+        g.fillRect(0, 0, getWidth(), 54);
+        g.setColour(juce::Colour(0xffd8e0df));
+        g.setFont(juce::Font(22.0f, juce::Font::bold));
+        g.drawText("DRAMA1", 22, 9, 130, 30, juce::Justification::left);
+        g.setFont(juce::Font(12.0f));
+        g.setColour(juce::Colour(0xff8fa3a6));
+        g.drawText("TRACKER  /  PATTERN WORKSTATION", 24, 34, 280, 15,
+                   juce::Justification::left);
+
+        drawTab(g, 330, "PATTERN", true);
+        drawTab(g, 430, "INSTRUMENT", false);
+        drawTab(g, 550, "SAMPLE", false);
+        drawTab(g, 640, "EFFECTS", false);
+
+        g.setColour(juce::Colour(0xff354449));
+        g.fillRoundedRectangle(18.0f, 68.0f, getWidth() - 36.0f, 38.0f, 5.0f);
+        g.setColour(juce::Colour(0xffe1e8e6));
+        g.setFont(juce::Font(14.0f, juce::Font::bold));
+        g.drawText("PATTERN 01", 32, 77, 120, 20, juce::Justification::left);
+        g.setColour(juce::Colour(0xff91a5a8));
+        g.setFont(juce::Font(12.0f));
+        g.drawText("BPM  120       SPEED  06       LENGTH  64", 170, 78,
+                   360, 18, juce::Justification::left);
+        g.drawText("HOST SYNC", getWidth() - 130, 78, 95, 18,
+                   juce::Justification::right);
+
+        drawPatternGrid(g);
+        drawBottomPanel(g);
+    }
+
+    void resized() override {}
+
+private:
+    static void drawTab(juce::Graphics& g, int x, const juce::String& name, bool selected)
+    {
+        const auto colour = selected ? juce::Colour(0xffd5a43b) : juce::Colour(0xff8fa3a6);
+        g.setColour(colour);
+        g.setFont(juce::Font(12.0f, juce::Font::bold));
+        g.drawText(name, x, 18, 110, 22, juce::Justification::centred);
+        if (selected)
+            g.fillRoundedRectangle((float)x + 12.0f, 43.0f, 86.0f, 3.0f, 1.5f);
+    }
+
+    void drawPatternGrid(juce::Graphics& g)
+    {
+        const int left = 18, top = 122, labelWidth = 68, rowHeight = 43;
+        const int gridWidth = getWidth() - left * 2;
+        const int stepWidth = (gridWidth - labelWidth) / 16;
+        const int rows = 8;
+        g.setColour(juce::Colour(0xff182125));
+        g.fillRoundedRectangle((float)left, (float)top, (float)gridWidth,
+                               (float)(rowHeight * (rows + 1)), 5.0f);
+
+        g.setFont(juce::Font(10.0f, juce::Font::bold));
+        for (int step = 0; step < 16; ++step)
+        {
+            const int x = left + labelWidth + step * stepWidth;
+            g.setColour(step % 4 == 0 ? juce::Colour(0xff52666a) : juce::Colour(0xff344449));
+            g.drawVerticalLine(x, (float)top, (float)(top + rowHeight * (rows + 1)));
+            g.setColour(juce::Colour(0xff9aabad));
+            g.drawText(juce::String(step + 1).paddedLeft('0', 2), x, top + 7,
+                       stepWidth, 18, juce::Justification::centred);
+        }
+
+        const std::array<juce::String, 8> tracks =
+            { "KICK", "SNARE", "HAT", "PERC", "BASS", "CHORD", "LEAD", "FX" };
+        const std::array<juce::String, 8> notes =
+            { "C-3", "---", "F#2", "---", "C-2", "G-3", "---", "A-4" };
+        for (int row = 0; row < rows; ++row)
+        {
+            const int y = top + rowHeight * (row + 1);
+            g.setColour(row % 2 == 0 ? juce::Colour(0xff263338) : juce::Colour(0xff222e32));
+            g.fillRect(left + 1, y, gridWidth - 2, rowHeight);
+            g.setColour(juce::Colour(0xffd2dcda));
+            g.setFont(juce::Font(11.0f, juce::Font::bold));
+            g.drawText(tracks[(size_t)row], left + 10, y + 12, labelWidth - 14,
+                       18, juce::Justification::left);
+            g.setColour(juce::Colour(0xff52666a));
+            g.drawHorizontalLine(y, (float)left, (float)(left + gridWidth));
+            const int noteStep = (row * 3 + 1) % 16;
+            const int noteX = left + labelWidth + noteStep * stepWidth;
+            if (row != 1 && row != 3 && row != 6)
+            {
+                g.setColour(juce::Colour(0xffd5a43b));
+                g.fillRoundedRectangle((float)noteX + 2.0f, (float)y + 5.0f,
+                                       (float)stepWidth - 4.0f, 32.0f, 3.0f);
+                g.setColour(juce::Colour(0xff20292d));
+                g.setFont(juce::Font(10.0f, juce::Font::bold));
+                g.drawText(notes[(size_t)row], noteX, y + 12, stepWidth,
+                           16, juce::Justification::centred);
+            }
+        }
+    }
+
+    void drawBottomPanel(juce::Graphics& g)
+    {
+        const int y = getHeight() - 105;
+        g.setColour(juce::Colour(0xff29363b));
+        g.fillRoundedRectangle(18.0f, (float)y, (float)getWidth() - 36.0f, 86.0f, 5.0f);
+        g.setColour(juce::Colour(0xffd5a43b));
+        g.setFont(juce::Font(12.0f, juce::Font::bold));
+        g.drawText("SELECTED TRACK  01  /  KICK", 32, y + 12, 250, 18,
+                   juce::Justification::left);
+        g.setColour(juce::Colour(0xffb2c0bf));
+        g.setFont(juce::Font(11.0f));
+        g.drawText("INSTRUMENT:  --     VOLUME:  100     PAN:  C     SAMPLE:  --",
+                   32, y + 42, getWidth() - 64, 18, juce::Justification::left);
+    }
+};
+}
+
 juce::AudioProcessorEditor* DRAMA1AudioProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor(*this);
+    return new DRAMA1Editor(*this);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

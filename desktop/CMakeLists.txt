@@ -59,7 +59,6 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExportToMod.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportIt.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportMod.cpp
-    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExport.cpp
 )
 file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS
     ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp

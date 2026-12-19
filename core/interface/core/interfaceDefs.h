@@ -411,7 +411,7 @@ class InterfaceGlobals
 
     };
 
-    static constexpr char rndFxName[FX_NAME_SIZE + 4] = "Random Fx";
+    inline static const char rndFxName[FX_NAME_SIZE + 4] = "Random Fx";
 
     inline static const char fxNames[46][36] = { "- - None",
                                                                   "! - Off",

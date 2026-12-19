@@ -181,13 +181,13 @@ private:
                        18, juce::Justification::left);
             g.setColour(juce::Colour(0xff52666a));
             g.drawHorizontalLine(y, (float)left, (float)(left + gridWidth));
-            const auto* pattern = sequencer.getActualPattern();
+            auto* pattern = sequencer.getActualPattern();
             if (pattern != nullptr)
             {
-                const auto& track = pattern->track[row];
+                auto& track = pattern->track[row];
                 for (int step = 0; step < 16; ++step)
                 {
-                    const auto& event = track.step[step];
+                    auto& event = track.step[step];
                     if (event.note < 0 && !event.hasAnyFx())
                         continue;
 

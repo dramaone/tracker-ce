@@ -31,7 +31,7 @@
 // is needed because the waveform generator uses linear interpolation
 // between each point and the next point in the waveform.
 
-const int16_t AudioWaveformSine[257] = {
+extern const int16_t AudioWaveformSine[257] = {
     0,      804,    1608,   2410,   3212,   4011,   4808,   5602,   6393,   7179,   7962,   8739,
     9512,   10278,  11039,  11793,  12539,  13279,  14010,  14732,  15446,  16151,  16846,  17530,
     18204,  18868,  19519,  20159,  20787,  21403,  22005,  22594,  23170,  23731,  24279,  24811,

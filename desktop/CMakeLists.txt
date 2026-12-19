@@ -17,8 +17,6 @@ target_compile_features(drama1_audio_bridge PUBLIC cxx_std_17)
 target_compile_definitions(drama1_audio_bridge PUBLIC PLATFORM_DESKTOP=1)
 
 # Compile the original firmware translation units as an object target first.
-# This deliberately stops short of linking the full device application: the
-# remaining UI and hardware services will be brought across in later stages.
 add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/source/Tracker.cpp
     ${DRAMA1_CORE_ROOT}/source/mtSequencer.cpp
@@ -49,9 +47,7 @@ add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer/mtMasterEnhancer.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer/mtSurroundSound.cpp
 )
-file(GLOB DRAMA1_FILE_MANAGER_SOURCES CONFIGURE_DEPENDS
-    ${DRAMA1_CORE_ROOT}/FileManager/*.cpp
-)
+file(GLOB DRAMA1_FILE_MANAGER_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/FileManager/*.cpp)
 list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerInstrument.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/mtFileManagerOldVersionRecovery.cpp
@@ -61,28 +57,18 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportMod.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExport.cpp
 )
-file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS
-    ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp
-)
-list(REMOVE_ITEM DRAMA1_AUDIO_LIBRARY_SOURCES
-    ${DRAMA1_CORE_ROOT}/libs/Audio/spi_interrupt.cpp
-)
-file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS
-    ${DRAMA1_CORE_ROOT}/effector/*.cpp
-)
+file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp)
+list(REMOVE_ITEM DRAMA1_AUDIO_LIBRARY_SOURCES ${DRAMA1_CORE_ROOT}/libs/Audio/spi_interrupt.cpp)
+file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/effector/*.cpp)
 list(REMOVE_ITEM DRAMA1_EFFECTOR_SOURCES
     ${DRAMA1_CORE_ROOT}/effector/ptfx_loader.cpp
     ${DRAMA1_CORE_ROOT}/effector/ptfx_manager.cpp
 )
-# These two legacy C translation units are C-compatible but pull MSVC's
-# C++ standard-library configuration through the firmware headers on VS 2026.
-# Compile them as C++ so the MSVC STL sees the expected compiler mode.
 set_source_files_properties(
     ${DRAMA1_CORE_ROOT}/libs/Audio/data_waveforms.c
     ${DRAMA1_CORE_ROOT}/libs/Audio/utility/sqrt_integer.c
     PROPERTIES LANGUAGE CXX
 )
-
 target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_FILE_MANAGER_SOURCES}
     ${DRAMA1_EFFECTOR_SOURCES}
@@ -104,77 +90,42 @@ target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_CORE_ROOT}/AudioEngine/padToBeatNoteConverter.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues/convertOldFileVersionVolume.cpp
 )
-
 target_compile_features(drama1_firmware_core_compile PRIVATE cxx_std_20)
 target_compile_definitions(drama1_firmware_core_compile PRIVATE PLATFORM_DESKTOP=1)
 target_include_directories(drama1_firmware_core_compile PRIVATE
-    ${DRAMA1_CORE_ROOT}/include
-    ${DRAMA1_CORE_ROOT}/config
-    ${DRAMA1_CORE_ROOT}/source
-    ${DRAMA1_CORE_ROOT}/synth
-    ${DRAMA1_CORE_ROOT}/libs
-    ${DRAMA1_CORE_ROOT}/libs/Audio
-    ${DRAMA1_CORE_ROOT}/libs/Audio/utility
-    ${DRAMA1_CORE_ROOT}/libs/Audio/Polyverb
-    ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis
-    ${DRAMA1_CORE_ROOT}/libs/SerialFlash
-    ${DRAMA1_CORE_ROOT}/libs/SPI
-    ${DRAMA1_CORE_ROOT}/libs/FT812
-    ${DRAMA1_CORE_ROOT}/libs/fonts
-    ${DRAMA1_CORE_ROOT}/libs/NewDisplay
-    ${DRAMA1_CORE_ROOT}/interface
-    ${DRAMA1_CORE_ROOT}/effector
-    ${DRAMA1_CORE_ROOT}/FileManager
-    ${DRAMA1_CORE_ROOT}/Exporter
-    ${DRAMA1_CORE_ROOT}/AudioEngine
-    ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues
-    ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer
-    ${CMAKE_CURRENT_SOURCE_DIR}/platform
-    ${CMAKE_CURRENT_SOURCE_DIR}/../util/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/../util/3rdparty
-    ${CMAKE_CURRENT_SOURCE_DIR}/../synth/include
+    ${DRAMA1_CORE_ROOT}/include ${DRAMA1_CORE_ROOT}/config ${DRAMA1_CORE_ROOT}/source
+    ${DRAMA1_CORE_ROOT}/synth ${DRAMA1_CORE_ROOT}/libs ${DRAMA1_CORE_ROOT}/libs/Audio
+    ${DRAMA1_CORE_ROOT}/libs/Audio/utility ${DRAMA1_CORE_ROOT}/libs/Audio/Polyverb
+    ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis ${DRAMA1_CORE_ROOT}/libs/SerialFlash
+    ${DRAMA1_CORE_ROOT}/libs/SPI ${DRAMA1_CORE_ROOT}/libs/FT812 ${DRAMA1_CORE_ROOT}/libs/fonts
+    ${DRAMA1_CORE_ROOT}/libs/NewDisplay ${DRAMA1_CORE_ROOT}/interface ${DRAMA1_CORE_ROOT}/effector
+    ${DRAMA1_CORE_ROOT}/FileManager ${DRAMA1_CORE_ROOT}/Exporter ${DRAMA1_CORE_ROOT}/AudioEngine
+    ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer
+    ${CMAKE_CURRENT_SOURCE_DIR}/platform ${CMAKE_CURRENT_SOURCE_DIR}/../util/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../util/3rdparty ${CMAKE_CURRENT_SOURCE_DIR}/../synth/include
 )
 if(MSVC)
     target_compile_options(drama1_firmware_core_compile PRIVATE
-        $<$<COMPILE_LANGUAGE:CXX>:/W4>
-        $<$<COMPILE_LANGUAGE:CXX>:/FIcassert>
-        $<$<COMPILE_LANGUAGE:CXX>:/Gy>
-        $<$<COMPILE_LANGUAGE:CXX>:/Gw>
-    )
+        $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/FIcassert>
+        $<$<COMPILE_LANGUAGE:CXX>:/Gy> $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
 else()
     target_compile_options(drama1_firmware_core_compile PRIVATE
-        $<$<COMPILE_LANGUAGE:CXX>:-Wall>
-        $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
-        $<$<COMPILE_LANGUAGE:CXX>:-include>
-        $<$<COMPILE_LANGUAGE:CXX>:cassert>
-        $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections>
-        $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>
-    )
+        $<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
+        $<$<COMPILE_LANGUAGE:CXX>:-include> $<$<COMPILE_LANGUAGE:CXX>:cassert>
+        $<$<COMPILE_LANGUAGE:CXX>:-ffunction-sections> $<$<COMPILE_LANGUAGE:CXX>:-fdata-sections>)
 endif()
 
-# Link the compiled original firmware objects into a desktop core library.
-add_library(drama1_firmware_core STATIC
-    $<TARGET_OBJECTS:drama1_firmware_core_compile>
-)
+add_library(drama1_firmware_core STATIC $<TARGET_OBJECTS:drama1_firmware_core_compile>)
 target_link_libraries(drama1_firmware_core PUBLIC drama1_audio_bridge)
 target_compile_features(drama1_firmware_core PUBLIC cxx_std_20)
 target_compile_definitions(drama1_firmware_core PUBLIC PLATFORM_DESKTOP=1)
 target_include_directories(drama1_firmware_core PUBLIC
-    ${DRAMA1_CORE_ROOT}/include
-    ${DRAMA1_CORE_ROOT}/config
-    ${DRAMA1_CORE_ROOT}/source
-    ${DRAMA1_CORE_ROOT}/synth
-    ${DRAMA1_CORE_ROOT}/libs
-    ${DRAMA1_CORE_ROOT}/libs/Audio
-    ${DRAMA1_CORE_ROOT}/libs/Audio/utility
-    ${DRAMA1_CORE_ROOT}/libs/Audio/Polyverb
-    ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis
-    ${DRAMA1_CORE_ROOT}/libs/NewDisplay
-    ${DRAMA1_CORE_ROOT}/interface
-    ${DRAMA1_CORE_ROOT}/effector
-    ${DRAMA1_CORE_ROOT}/FileManager
-    ${DRAMA1_CORE_ROOT}/AudioEngine
-    ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues
+    ${DRAMA1_CORE_ROOT}/include ${DRAMA1_CORE_ROOT}/config ${DRAMA1_CORE_ROOT}/source
+    ${DRAMA1_CORE_ROOT}/synth ${DRAMA1_CORE_ROOT}/libs ${DRAMA1_CORE_ROOT}/libs/Audio
+    ${DRAMA1_CORE_ROOT}/libs/Audio/utility ${DRAMA1_CORE_ROOT}/libs/Audio/Polyverb
+    ${DRAMA1_CORE_ROOT}/libs/ElapsedMillis ${DRAMA1_CORE_ROOT}/libs/NewDisplay
+    ${DRAMA1_CORE_ROOT}/interface ${DRAMA1_CORE_ROOT}/effector ${DRAMA1_CORE_ROOT}/FileManager
+    ${DRAMA1_CORE_ROOT}/AudioEngine ${DRAMA1_CORE_ROOT}/AudioEngine/ConstantValues
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer
 )
 
@@ -182,14 +133,10 @@ option(DRAMA1_BUILD_BRIDGE_TESTS "Build standalone audio bridge tests" ON)
 if(DRAMA1_BUILD_BRIDGE_TESTS)
     enable_testing()
     add_executable(drama1_audio_bridge_tests
-        audio/tests/FixedBlockAudioBridgeTests.cpp
-        audio/tests/TrackerAudioCallbackTests.cpp
-        platform/tests/DesktopFileSystemTests.cpp
-        platform/tests/DesktopPlatformTests.cpp
-    )
+        audio/tests/FixedBlockAudioBridgeTests.cpp audio/tests/TrackerAudioCallbackTests.cpp
+        platform/tests/DesktopFileSystemTests.cpp platform/tests/DesktopPlatformTests.cpp)
     target_link_libraries(drama1_audio_bridge_tests PRIVATE drama1_audio_bridge)
     add_test(NAME drama1_audio_bridge_tests COMMAND drama1_audio_bridge_tests)
-
     add_executable(drama1_core_smoke_test tests/TrackerCoreSmokeTest.cpp)
     target_link_libraries(drama1_core_smoke_test PRIVATE drama1_firmware_core)
     if(MSVC)
@@ -198,4 +145,42 @@ if(DRAMA1_BUILD_BRIDGE_TESTS)
         target_link_options(drama1_core_smoke_test PRIVATE -Wl,--gc-sections)
     endif()
     add_test(NAME drama1_core_smoke_test COMMAND drama1_core_smoke_test)
+endif()
+
+option(DRAMA1_BUILD_VST3 "Build the Windows VST3 plugin" ON)
+if(DRAMA1_BUILD_VST3)
+    include(FetchContent)
+    FetchContent_Declare(JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 8.0.6
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(JUCE)
+    juce_add_plugin(DRAMA1
+        COMPANY_NAME "DRAMA1"
+        BUNDLE_ID "com.drama1.tracker"
+        PLUGIN_MANUFACTURER_CODE Drm1
+        PLUGIN_CODE Dr01
+        FORMATS VST3
+        PRODUCT_NAME "DRAMA1 Tracker"
+        IS_SYNTH TRUE
+        NEEDS_MIDI_INPUT TRUE
+        NEEDS_MIDI_OUTPUT FALSE
+        IS_MIDI_EFFECT FALSE
+        EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+        COPY_PLUGIN_AFTER_BUILD FALSE
+    )
+    juce_generate_juce_header(DRAMA1)
+    target_sources(DRAMA1 PRIVATE vst3/PluginProcessor.cpp vst3/PluginProcessor.h)
+    target_compile_features(DRAMA1 PRIVATE cxx_std_20)
+    target_compile_definitions(DRAMA1 PRIVATE
+        JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
+        PLATFORM_DESKTOP=1)
+    target_include_directories(DRAMA1 PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/audio ${CMAKE_CURRENT_SOURCE_DIR}/platform
+        ${DRAMA1_CORE_ROOT}/include ${DRAMA1_CORE_ROOT}/source)
+    target_link_libraries(DRAMA1 PRIVATE
+        drama1_firmware_core
+        juce::juce_audio_utils juce::juce_audio_processors
+        juce::juce_gui_extra)
 endif()

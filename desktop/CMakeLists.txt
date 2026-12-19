@@ -74,6 +74,15 @@ list(REMOVE_ITEM DRAMA1_EFFECTOR_SOURCES
     ${DRAMA1_CORE_ROOT}/effector/ptfx_loader.cpp
     ${DRAMA1_CORE_ROOT}/effector/ptfx_manager.cpp
 )
+# These two legacy C translation units are C-compatible but pull MSVC's
+# C++ standard-library configuration through the firmware headers on VS 2026.
+# Compile them as C++ so the MSVC STL sees the expected compiler mode.
+set_source_files_properties(
+    ${DRAMA1_CORE_ROOT}/libs/Audio/data_waveforms.c
+    ${DRAMA1_CORE_ROOT}/libs/Audio/utility/sqrt_integer.c
+    PROPERTIES LANGUAGE CXX
+)
+
 target_sources(drama1_firmware_core_compile PRIVATE
     ${DRAMA1_FILE_MANAGER_SOURCES}
     ${DRAMA1_EFFECTOR_SOURCES}

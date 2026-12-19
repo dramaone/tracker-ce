@@ -1,3 +1,4 @@
+# Windows-only verification for the DRAMA1 desktop firmware bridge.
 name: DRAMA1 Desktop Bridge Tests
 
 on:

@@ -341,7 +341,7 @@ void cTracker::update()
     // counting row numbers here
     // used in several further procedures
     bool showTrackEndLines = false;
-    uint16_t rowNumbers[rowCount];
+    uint16_t rowNumbers[16]{};
 
     for (uint16_t i = 0; i < rowCount; i++)
     {
@@ -1023,7 +1023,7 @@ void cTracker::tracksNumbers()
     API_LINE_WIDTH(24);
     API_BEGIN(RECTS);
 
-    int textLetersCount[columnsCount];
+    int textLetersCount[16]{};
 
     for (uint8_t i = 0; i < columnsCount; i++)
     {

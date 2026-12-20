@@ -182,7 +182,7 @@ public:
 
     bool keyPressed(const juce::KeyPress& key, juce::Component*) override
     {
-        const juce_wchar character = juce::CharacterFunctions::toLowerCase(key.getTextCharacter());
+        const auto character = juce::CharacterFunctions::toLowerCase(key.getTextCharacter());
         const juce::String layout("q2w3er5t6y7u");
         const int semitone = layout.indexOfChar(character);
         if (semitone < 0)

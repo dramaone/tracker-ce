@@ -3,6 +3,7 @@
 #include "ConfigManager.h"
 #include "Platform.h"
 #include "DesktopFileSystem.h"
+#include "DesktopDisplayDriver.h"
 
 #include <array>
 #include <chrono>
@@ -113,7 +114,7 @@ public:
     Battery* getBattery() override { return nullptr; }
     Timer* getTimer() override { return &timer_; }
     Encoder* getEncoder() override { return nullptr; }
-    DisplayDriver* getDisplayDriver() override { return nullptr; }
+    DisplayDriver* getDisplayDriver() override { return &displayDriver_; }
     UsbAudio* getUsbAudio() override { return nullptr; }
     UartMidi* getUartMidi() override { return nullptr; }
     UsbMidi* getUsbMidi() override { return nullptr; }
@@ -127,6 +128,7 @@ public:
 
 private:
     DesktopTimer timer_;
+    DesktopDisplayDriver displayDriver_;
     DesktopCodec codec_;
     DesktopRadio radio_;
     DesktopUsb usb_;

@@ -13,7 +13,10 @@ extern Sequencer::strPattern fileManagerPatternBuffer;
 int16_t* modFile_sample_ptr;
 uint32_t byteSampleOffset = 0;
 
-static const uint8_t modSampleNameSize = 22;
+static constexpr uint8_t modSampleNameSize = 22;
+static constexpr uint8_t modSampleInfoSize = 30;
+static constexpr uint16_t modSongInfoSize = 1 + 1 + 128 + 4;
+static constexpr uint16_t modPatternSize = 1024;
 
 struct strImportModFile
 {
@@ -24,10 +27,10 @@ struct strImportModFile
     uint8_t patternsMax = 1;
     uint8_t patternsActualIndex = 0;
 
-    const uint8_t sampleInfoSize = 30;
-    const uint8_t songInfoSize = 1 + 1 + 128 + 4;
+    const uint8_t sampleInfoSize = modSampleInfoSize;
+    const uint8_t songInfoSize = static_cast<uint8_t>(modSongInfoSize);
 
-    const uint16_t patternSize = 1024;
+    const uint16_t patternSize = modPatternSize;
 
     uint8_t sampleActualIndex = 0;
     uint8_t waveWriteFlag = 0;
@@ -241,7 +244,7 @@ void cFileManager::importModFile_Init()
 }
 void cFileManager::importModFile_GetInstrumentData()
 {
-    char byteBuffer[modFileData.sampleInfoSize];
+    char byteBuffer[modSampleInfoSize];
     uint8_t buffOffset = 0;
     uint8_t loadStatus = fileTransfer.loadFileToMemory(impFileData.path,
                                                        (uint8_t*)byteBuffer,
@@ -363,7 +366,7 @@ void cFileManager::importModFile_SaveInstrument()
 void cFileManager::importModFile_SongInit()
 {
 
-    char byteBuffer[modFileData.songInfoSize];
+    char byteBuffer[modSongInfoSize];
     //	uint8_t buffOffset = 0;
 
     uint8_t loadStatus = fileTransfer.loadFileToMemory(impFileData.path,
@@ -397,7 +400,7 @@ void cFileManager::importModFile_SongInit()
 void cFileManager::importModFile_Patterns()
 {
 
-    char byteBuffer[modFileData.patternSize];
+    char byteBuffer[modPatternSize];
     //	uint8_t buffOffset = 0;
 
     uint8_t loadStatus = fileTransfer.loadFileToMemory(

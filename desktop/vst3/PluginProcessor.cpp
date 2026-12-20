@@ -63,6 +63,35 @@ void DRAMA1AudioProcessor::renderFirmwareBlock(void* context,
     drama1::renderTrackerFirmwareBlock(context, left, right, count);
 }
 
+bool DRAMA1AudioProcessor::enqueueNoteEdit(uint8_t track, uint8_t step, int8_t note) noexcept
+{
+    if (track >= Sequencer::TRACKS || step > Sequencer::MAXSTEP || note < 0 || note > 127)
+        return false;
+    const auto write = editWrite_.load(std::memory_order_relaxed);
+    const auto next = (write + 1u) % kEditQueueSize;
+    if (next == editRead_.load(std::memory_order_acquire))
+        return false;
+    editQueue_[write] = { track, step, note };
+    editWrite_.store(next, std::memory_order_release);
+    return true;
+}
+
+void DRAMA1AudioProcessor::applyPendingPatternEdits() noexcept
+{
+    auto read = editRead_.load(std::memory_order_relaxed);
+    const auto write = editWrite_.load(std::memory_order_acquire);
+    if (sequencer.getActualPattern() == nullptr)
+        return;
+    while (read != write)
+    {
+        const auto command = editQueue_[read];
+        sequencer.setSelection(command.step, command.track, command.step, command.track);
+        sequencer.setSelectionNote(command.note);
+        read = (read + 1u) % kEditQueueSize;
+    }
+    editRead_.store(read, std::memory_order_release);
+}
+
 void DRAMA1AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
                                         juce::MidiBuffer&)
 {
@@ -76,6 +105,7 @@ void DRAMA1AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         return;
     }
 
+    applyPendingPatternEdits();
     auto& runtime = getRuntime();
     bridge_.process(left, right, static_cast<std::size_t>(buffer.getNumSamples()),
                     &DRAMA1AudioProcessor::renderFirmwareBlock, runtime.tracker);
@@ -86,13 +116,15 @@ void DRAMA1AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
 
 namespace
 {
-class DRAMA1Editor final : public juce::AudioProcessorEditor
+class DRAMA1Editor final : public juce::AudioProcessorEditor, private juce::KeyListener
 {
 public:
     explicit DRAMA1Editor(DRAMA1AudioProcessor& processor)
-        : juce::AudioProcessorEditor(processor)
+        : juce::AudioProcessorEditor(processor), processor_(processor)
     {
         setSize(1000, 650);
+        setWantsKeyboardFocus(true);
+        addKeyListener(this);
         setResizable(true, true);
         setResizeLimits(820, 540, 1600, 1000);
     }
@@ -134,7 +166,37 @@ public:
 
     void resized() override {}
 
+    void mouseDown(const juce::MouseEvent& event) override
+    {
+        const int left = 18, top = 122, labelWidth = 68, rowHeight = 43;
+        const int stepWidth = (getWidth() - left * 2 - labelWidth) / 16;
+        const int x = event.x - left - labelWidth;
+        const int y = event.y - top - rowHeight;
+        if (x < 0 || y < 0 || x >= stepWidth * 16 || y >= rowHeight * 8)
+            return;
+        selectedStep_ = juce::jlimit(0, 15, x / stepWidth);
+        selectedTrack_ = juce::jlimit(0, 7, y / rowHeight);
+        grabKeyboardFocus();
+        repaint();
+    }
+
+    bool keyPressed(const juce::KeyPress& key, juce::Component*) override
+    {
+        const juce_wchar character = juce::CharacterFunctions::toLowerCase(key.getTextCharacter());
+        const juce::String layout("q2w3er5t6y7u");
+        const int semitone = layout.indexOfChar(character);
+        if (semitone < 0)
+            return false;
+        return processor_.enqueueNoteEdit(static_cast<uint8_t>(selectedTrack_),
+                                          static_cast<uint8_t>(selectedStep_),
+                                          static_cast<int8_t>(60 + semitone));
+    }
+
 private:
+    DRAMA1AudioProcessor& processor_;
+    int selectedTrack_ = 0;
+    int selectedStep_ = 0;
+
     static void drawTab(juce::Graphics& g, int x, const juce::String& name, bool selected)
     {
         const auto colour = selected ? juce::Colour(0xffd5a43b) : juce::Colour(0xff8fa3a6);
@@ -165,6 +227,12 @@ private:
             g.drawText(juce::String(step + 1).paddedLeft('0', 2), x, top + 7,
                        stepWidth, 18, juce::Justification::centred);
         }
+
+        const int selectedX = left + labelWidth + selectedStep_ * stepWidth;
+        const int selectedY = top + rowHeight * (selectedTrack_ + 1);
+        g.setColour(juce::Colour(0xfff2d27a));
+        g.drawRoundedRectangle((float)selectedX + 1.0f, (float)selectedY + 2.0f,
+                                (float)stepWidth - 2.0f, (float)rowHeight - 4.0f, 3.0f, 2.0f);
 
         const std::array<juce::String, 8> tracks =
             { "KICK", "SNARE", "HAT", "PERC", "BASS", "CHORD", "LEAD", "FX" };

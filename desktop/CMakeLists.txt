@@ -17,6 +17,8 @@ target_compile_features(drama1_audio_bridge PUBLIC cxx_std_17)
 target_compile_definitions(drama1_audio_bridge PUBLIC PLATFORM_DESKTOP=1)
 
 # Compile the original firmware translation units as an object target first.
+file(GLOB DRAMA1_DISPLAY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/NewDisplay/*.cpp)
+
 add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/source/Tracker.cpp
     ${DRAMA1_CORE_ROOT}/source/mtSequencer.cpp
@@ -62,7 +64,6 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
 file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp)
 list(REMOVE_ITEM DRAMA1_AUDIO_LIBRARY_SOURCES ${DRAMA1_CORE_ROOT}/libs/Audio/spi_interrupt.cpp)
 file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/effector/*.cpp)
-file(GLOB DRAMA1_DISPLAY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/NewDisplay/*.cpp)
 list(REMOVE_ITEM DRAMA1_EFFECTOR_SOURCES
     ${DRAMA1_CORE_ROOT}/effector/ptfx_loader.cpp
     ${DRAMA1_CORE_ROOT}/effector/ptfx_manager.cpp

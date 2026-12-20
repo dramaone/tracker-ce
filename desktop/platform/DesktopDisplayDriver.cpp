@@ -144,14 +144,16 @@ uint8_t DesktopDisplayDriver::sendString(const char* string, uint32_t length)
     const size_t textLength = length == 0 ? std::strlen(string) : length;
     const size_t paddedLength = (textLength + 1u + 3u) & ~size_t(3u);
     const auto* bytes = reinterpret_cast<const uint8_t*>(string);
-    for (size_t i = 0; i < paddedLength; ++i)
+    for (size_t offset = 0; offset < paddedLength; offset += 4u)
     {
-        const size_t wordIndex = i / 4u;
-        if (wordIndex >= commandWords_.size())
-            commandWords_.push_back(0);
-        auto& word = commandWords_[wordIndex];
-        auto* wordBytes = reinterpret_cast<uint8_t*>(&word);
-        wordBytes[i % 4u] = i < textLength ? bytes[i] : 0;
+        uint32_t word = 0;
+        for (size_t byte = 0; byte < 4u; ++byte)
+        {
+            const size_t index = offset + byte;
+            if (index < textLength)
+                word |= static_cast<uint32_t>(bytes[index]) << (byte * 8u);
+        }
+        commandWords_.push_back(word);
     }
     return static_cast<uint8_t>(paddedLength);
 }
@@ -249,11 +251,19 @@ void DesktopDisplayDriver::executeCommandStream()
         if (word == kCmdText)
         {
             i = std::min(commandWords_.size(), i + 3u);
-            while (i < commandWords_.size() && commandWords_[i] != 0u)
-                ++i;
-            if (i < commandWords_.size())
-                ++i;
-            while ((i & 0u) != 0u) ++i;
+            bool terminated = false;
+            while (i < commandWords_.size() && !terminated)
+            {
+                const uint32_t packed = commandWords_[i++];
+                for (unsigned byte = 0; byte < 4u; ++byte)
+                {
+                    if (((packed >> (byte * 8u)) & 0xffu) == 0u)
+                    {
+                        terminated = true;
+                        break;
+                    }
+                }
+            }
             continue;
         }
         if (word == kCmdGradient)

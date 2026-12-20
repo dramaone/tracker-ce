@@ -6,6 +6,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 namespace
 {
@@ -43,10 +44,15 @@ void runDesktopDisplayDriverTests();
 
 int main()
 {
+    std::puts("bridge: tracker callback"); std::fflush(stdout);
     runTrackerAudioCallbackTests();
+    std::puts("bridge: filesystem"); std::fflush(stdout);
     runDesktopFileSystemTests();
+    std::puts("bridge: platform"); std::fflush(stdout);
     runDesktopPlatformTests();
+    std::puts("bridge: display"); std::fflush(stdout);
     runDesktopDisplayDriverTests();
+    std::puts("bridge: fixed-block"); std::fflush(stdout);
     using drama1::desktop::FixedBlockAudioBridge;
     FixedBlockAudioBridge bridge;
     Ramp ramp;

@@ -51,7 +51,7 @@ private:
     void appendDisplayListWord(uint32_t word);
 
     mutable std::mutex mutex_;
-    std::array<uint8_t, kRamGSize> ramG_{};
+    std::vector<uint8_t> ramG_;
     std::vector<uint32_t> commandWords_;
     std::vector<uint32_t> displayList_;
     uint32_t commandOffset_ = 0;

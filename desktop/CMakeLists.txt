@@ -18,6 +18,8 @@ target_compile_definitions(drama1_audio_bridge PUBLIC PLATFORM_DESKTOP=1)
 
 # Compile the original firmware translation units as an object target first.
 file(GLOB DRAMA1_DISPLAY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/NewDisplay/*.cpp)
+# Video streaming uses embedded-only DMA section attributes and is not part of the VST editor.
+list(REMOVE_ITEM DRAMA1_DISPLAY_SOURCES ${DRAMA1_CORE_ROOT}/libs/NewDisplay/stream.cpp)
 
 add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/source/Tracker.cpp

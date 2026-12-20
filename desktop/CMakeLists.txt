@@ -61,7 +61,6 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
     ${DRAMA1_CORE_ROOT}/FileManager/instrumentFileValidation.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExportToMod.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportIt.cpp
-    ${DRAMA1_CORE_ROOT}/FileManager/fileManagerImportMod.cpp
     ${DRAMA1_CORE_ROOT}/FileManager/fileManagerExport.cpp
 )
 file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp)
@@ -141,7 +140,8 @@ if(DRAMA1_BUILD_BRIDGE_TESTS)
     enable_testing()
     add_executable(drama1_audio_bridge_tests
         audio/tests/FixedBlockAudioBridgeTests.cpp audio/tests/TrackerAudioCallbackTests.cpp
-        platform/tests/DesktopFileSystemTests.cpp platform/tests/DesktopPlatformTests.cpp)
+        platform/tests/DesktopFileSystemTests.cpp platform/tests/DesktopPlatformTests.cpp
+        platform/tests/DesktopDisplayDriverTests.cpp)
     target_link_libraries(drama1_audio_bridge_tests PRIVATE drama1_audio_bridge)
     add_test(NAME drama1_audio_bridge_tests COMMAND drama1_audio_bridge_tests)
     add_executable(drama1_core_smoke_test tests/TrackerCoreSmokeTest.cpp)

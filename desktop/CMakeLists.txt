@@ -46,6 +46,8 @@ add_library(drama1_firmware_core_compile OBJECT
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer/mtFiveBandsGraphicEqualizer.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer/mtMasterEnhancer.cpp
     ${DRAMA1_CORE_ROOT}/AudioEngine/MasterEnhancer/mtSurroundSound.cpp
+    ${DRAMA1_CORE_ROOT}/libs/FT812/FT812.cpp
+    ${DRAMA1_DISPLAY_SOURCES}
 )
 file(GLOB DRAMA1_FILE_MANAGER_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/FileManager/*.cpp)
 list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
@@ -60,6 +62,7 @@ list(REMOVE_ITEM DRAMA1_FILE_MANAGER_SOURCES
 file(GLOB DRAMA1_AUDIO_LIBRARY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/Audio/*.cpp)
 list(REMOVE_ITEM DRAMA1_AUDIO_LIBRARY_SOURCES ${DRAMA1_CORE_ROOT}/libs/Audio/spi_interrupt.cpp)
 file(GLOB DRAMA1_EFFECTOR_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/effector/*.cpp)
+file(GLOB DRAMA1_DISPLAY_SOURCES CONFIGURE_DEPENDS ${DRAMA1_CORE_ROOT}/libs/NewDisplay/*.cpp)
 list(REMOVE_ITEM DRAMA1_EFFECTOR_SOURCES
     ${DRAMA1_CORE_ROOT}/effector/ptfx_loader.cpp
     ${DRAMA1_CORE_ROOT}/effector/ptfx_manager.cpp

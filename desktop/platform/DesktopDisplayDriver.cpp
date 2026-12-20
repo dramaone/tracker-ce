@@ -22,6 +22,7 @@ uint32_t readWord(const std::vector<uint32_t>& words, size_t index)
 }
 
 DesktopDisplayDriver::DesktopDisplayDriver()
+    : ramG_(kRamGSize, 0)
 {
     commandWords_.reserve(4096);
     displayList_.reserve(8192);

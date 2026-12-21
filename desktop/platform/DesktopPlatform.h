@@ -125,6 +125,7 @@ public:
     Usb* getUsb() override { return &usb_; }
 
     DesktopFileSystem& fileSystem() { return fileSystem_; }
+    DesktopDisplayDriver& displayDriver() { return displayDriver_; }
 
 private:
     DesktopTimer timer_;

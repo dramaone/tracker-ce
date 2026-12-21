@@ -47,7 +47,7 @@ public:
     uint64_t frameSerial() const noexcept;
 
 private:
-    struct FontInfo { uint32_t header = 0; uint8_t firstChar = 0; };
+    struct FontInfo { uint32_t header = 0; uint8_t firstChar = 0; bool configured = false; };
     std::array<FontInfo, 32> fonts_{};
 
     void executeCommandStream();

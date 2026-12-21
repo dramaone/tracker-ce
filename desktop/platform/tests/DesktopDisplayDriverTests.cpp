@@ -86,14 +86,14 @@ void runDesktopDisplayDriverTests()
     textDriver.writeFontRAMG(fontData.data(), static_cast<uint32_t>(fontData.size()), 0u);
     textDriver.beginCoProList();
     textDriver.WriteData32(0xffffff00u); textDriver.IncCMDOffset(4);
-    textDriver.WriteData32(0x05000001u); textDriver.IncCMDOffset(4); // bitmap handle 1
-    textDriver.WriteData32(0x01000094u); textDriver.IncCMDOffset(4); // bitmap source 148
-    textDriver.WriteData32(0x07000000u | (2u << 19u) | (1u << 9u) | 1u); textDriver.IncCMDOffset(4);
-    textDriver.WriteData32(0x08000000u | (1u << 9u) | 1u); textDriver.IncCMDOffset(4);
     textDriver.WriteData32(0xffffff9bu); textDriver.IncCMDOffset(4); // CMD_SETFONT2
     textDriver.WriteData32(1u); textDriver.IncCMDOffset(4);
     textDriver.WriteData32(0u); textDriver.IncCMDOffset(4);
     textDriver.WriteData32(65u); textDriver.IncCMDOffset(4);
+    textDriver.endCoProList(); // Font registration must survive this frame.
+
+    textDriver.beginCoProList();
+    textDriver.WriteData32(0xffffff00u); textDriver.IncCMDOffset(4);
     textDriver.WriteData32(0xffffff2cu); textDriver.IncCMDOffset(4); // CMD_TEXT
     textDriver.WriteData32(4u); textDriver.IncCMDOffset(4);
     textDriver.WriteData32(5u); textDriver.IncCMDOffset(4);

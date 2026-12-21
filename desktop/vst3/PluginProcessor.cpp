@@ -5,6 +5,7 @@
 #include "TrackerAudioCallback.h"
 #include "mtSequencer.h"
 #include "display.h"
+#include "trackerControl.h"
 #include "DesktopDisplayRenderer.h"
 
 extern Sequencer sequencer;
@@ -12,6 +13,7 @@ extern Sequencer sequencer;
 #include <filesystem>
 #include <array>
 #include <cstring>
+#include <cstdio>
 
 namespace
 {
@@ -31,6 +33,73 @@ struct TrackerRuntime
         // FT81x backend. This loads the bundled fonts/bitmaps and emits the
         // firmware's own startup display list.
         display.begin(platform->getDisplayDriver(), platform->getTimer());
+        initialiseOriginalPatternControl();
+    }
+
+    void initialiseOriginalPatternControl()
+    {
+        patternModel.init();
+        auto* source = sequencer.getPatternToUI();
+        patternModel.patternLength = source != nullptr
+            ? static_cast<int16_t>(source->track[0].length + 1u) : 64;
+        patternModel.actualStep = 0;
+        patternModel.actualTrack = 0;
+        patternModel.middleVisibleStep = 0;
+        patternModel.firstVisibleTrack = 0;
+        patternModel.stepDevider = 4;
+        patternModel.showPlayhead = false;
+        patternModel.selectState = 1;
+        patternModel.showTrackNames = false;
+
+        if (source != nullptr)
+        {
+            static constexpr const char* noteNames[12] = {
+                "C-", "C#", "D-", "D#", "E-", "F-",
+                "F#", "G-", "G#", "A-", "A#", "B-"
+            };
+            const int length = juce::jmax(1, static_cast<int>(patternModel.patternLength));
+            for (int track = 0; track < 16; ++track)
+            {
+                for (int row = 0; row < 15; ++row)
+                {
+                    int step = (patternModel.actualStep - 6 + row) % length;
+                    if (step < 0) step += length;
+                    const auto& src = source->track[track].step[step];
+                    auto& dst = patternModel.track[track].row[row];
+                    if (src.note >= 0 && src.note < 128)
+                        std::snprintf(dst.note, sizeof(dst.note), "%s%u",
+                                      noteNames[src.note % 12], src.note / 12);
+                    else
+                        std::snprintf(dst.note, sizeof(dst.note), "---");
+                    if (src.instrument != 0)
+                        std::snprintf(dst.instr, sizeof(dst.instr), "%02X", src.instrument);
+                    else
+                        std::snprintf(dst.instr, sizeof(dst.instr), "---");
+                    for (int fx = 0; fx < 2; ++fx)
+                    {
+                        if (src.fx[fx].type != 0)
+                            std::snprintf(dst.fx[fx], sizeof(dst.fx[fx]), "%02X%02X",
+                                          src.fx[fx].type, src.fx[fx].value);
+                        else
+                            std::snprintf(dst.fx[fx], sizeof(dst.fx[fx]), "----");
+                    }
+                }
+            }
+        }
+
+        strControlProperties properties{};
+        properties.x = 0;
+        properties.y = 0;
+        properties.w = 800;
+        properties.h = 423;
+        properties.style = 0;
+        properties.value = 15; // notes, instrument and both effect columns
+        properties.colors = display.getTheme().patternTrackerColors;
+        properties.data = &patternModel;
+        patternControl = display.createControl<cTracker>(&properties);
+        display.setControlShow(patternControl);
+        display.refreshControl(patternControl);
+        display.synchronizeRefresh();
     }
 
     void paintFirmwareDisplay(juce::Graphics& g, juce::Rectangle<float> bounds)
@@ -55,6 +124,8 @@ struct TrackerRuntime
     std::unique_ptr<DesktopPlatform> platform;
     TrackerImpl* tracker = nullptr;
     DesktopDisplayRenderer displayRenderer;
+    strTrackerPattern patternModel{};
+    hControl patternControl = -1;
 };
 
 TrackerRuntime& getRuntime()

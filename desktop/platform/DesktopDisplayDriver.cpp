@@ -273,8 +273,13 @@ void DesktopDisplayDriver::executeCommandStream()
             continue;
         }
 
-        // Native FT81x display-list instructions have an opcode in the top byte.
-        if ((word >> 24u) <= 45u)
+        // FT81x vertices are encoded by their top two bits, not by the
+        // top-byte opcode used by the other display-list instructions.
+        // Preserve both VERTEX2F (01) and VERTEX2II (10), otherwise the
+        // renderer never receives the geometry that positions the primitives.
+        const uint32_t vertexTag = word & 0xc0000000u;
+        const bool isVertex = vertexTag == 0x40000000u || vertexTag == 0x80000000u;
+        if (isVertex || (word >> 24u) <= 45u)
             appendDisplayListWord(word);
         ++i;
     }

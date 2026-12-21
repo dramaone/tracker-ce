@@ -41,6 +41,7 @@ void runTrackerAudioCallbackTests();
 void runDesktopFileSystemTests();
 void runDesktopPlatformTests();
 void runDesktopDisplayDriverTests();
+void runDesktopDisplayRendererTests();
 
 int main()
 {
@@ -52,6 +53,8 @@ int main()
     runDesktopPlatformTests();
     std::puts("bridge: display"); std::fflush(stdout);
     runDesktopDisplayDriverTests();
+    std::puts("bridge: display renderer"); std::fflush(stdout);
+    runDesktopDisplayRendererTests();
     std::puts("bridge: fixed-block"); std::fflush(stdout);
     using drama1::desktop::FixedBlockAudioBridge;
     FixedBlockAudioBridge bridge;

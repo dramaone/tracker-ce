@@ -68,18 +68,19 @@ struct TrackerRuntime
                     auto& dst = patternModel.track[track].row[row];
                     if (src.note >= 0 && src.note < 128)
                         std::snprintf(dst.note, sizeof(dst.note), "%s%u",
-                                      noteNames[src.note % 12], src.note / 12);
+                                      noteNames[src.note % 12], static_cast<int>(src.note / 12));
                     else
                         std::snprintf(dst.note, sizeof(dst.note), "---");
                     if (src.instrument != 0)
-                        std::snprintf(dst.instr, sizeof(dst.instr), "%02X", src.instrument);
+                        std::snprintf(dst.instr, sizeof(dst.instr), "%02X", static_cast<unsigned>(src.instrument));
                     else
                         std::snprintf(dst.instr, sizeof(dst.instr), "---");
                     for (int fx = 0; fx < 2; ++fx)
                     {
                         if (src.fx[fx].type != 0)
                             std::snprintf(dst.fx[fx], sizeof(dst.fx[fx]), "%02X%02X",
-                                          src.fx[fx].type, src.fx[fx].value);
+                                          static_cast<unsigned>(src.fx[fx].type),
+                                          static_cast<unsigned>(src.fx[fx].value));
                         else
                             std::snprintf(dst.fx[fx], sizeof(dst.fx[fx]), "----");
                     }

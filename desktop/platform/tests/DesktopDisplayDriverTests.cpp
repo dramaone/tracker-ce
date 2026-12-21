@@ -1,4 +1,5 @@
 #include "DesktopDisplayDriver.h"
+#include "DesktopDisplayRenderer.h"
 
 #ifdef NDEBUG
 #undef NDEBUG
@@ -44,4 +45,33 @@ void runDesktopDisplayDriverTests()
     assert(list[4] == 0u);
     assert(driver.frameSerial() == 1u);
     assert(driver.isCoProEmpty() != 0u);
+
+    // The firmware's CMD_TEXT path must expand using its own RAM_G font data.
+    DesktopDisplayDriver textDriver;
+    std::vector<uint8_t> fontData(149u, 0u);
+    fontData[65] = 1u;       // 'A' advance width
+    fontData[148] = 0xf0u;   // one opaque L4 glyph pixel
+    textDriver.writeFontRAMG(fontData.data(), static_cast<uint32_t>(fontData.size()), 0u);
+    textDriver.beginCoProList();
+    textDriver.WriteData32(0xffffff00u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(0x05000001u); textDriver.IncCMDOffset(4); // bitmap handle 1
+    textDriver.WriteData32(0x01000094u); textDriver.IncCMDOffset(4); // bitmap source 148
+    textDriver.WriteData32(0x07000000u | (2u << 19u) | (1u << 9u) | 1u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(0x08000000u | (1u << 9u) | 1u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(0xffffff9bu); textDriver.IncCMDOffset(4); // CMD_SETFONT2
+    textDriver.WriteData32(1u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(0u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(65u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(0xffffff2cu); textDriver.IncCMDOffset(4); // CMD_TEXT
+    textDriver.WriteData32(4u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(5u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(1u); textDriver.IncCMDOffset(4);
+    textDriver.WriteData32(0u); textDriver.IncCMDOffset(4);
+    assert(textDriver.sendString("A", 1u) != 0u);
+    textDriver.endCoProList();
+
+    DesktopDisplayRenderer textRenderer;
+    const auto textPixels = textRenderer.render(textDriver.copyDisplayList(),
+                                                textDriver.copyRamG(0u, 149u));
+    assert(textPixels[5u * DesktopDisplayRenderer::kWidth + 4u] == 0xffffffffu);
 }

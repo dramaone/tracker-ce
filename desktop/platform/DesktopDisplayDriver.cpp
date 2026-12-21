@@ -250,7 +250,7 @@ void DesktopDisplayDriver::executeCommandStream()
             if (handle < fonts_.size())
             {
                 fonts_[handle].header = readWord(commandWords_, i + 2u);
-                fonts[handle].firstChar = static_cast<uint8_t>(readWord(commandWords_, i + 3u));
+                fonts_[handle].firstChar = static_cast<uint8_t>(readWord(commandWords_, i + 3u));
             }
             i = std::min(commandWords_.size(), i + 4u);
             continue;
@@ -279,9 +279,9 @@ void DesktopDisplayDriver::executeCommandStream()
             // CMD_TEXT uses the currently selected bitmap handle. FT81x SETFONT2
             // points at a 148-byte font header: the first 128 bytes are glyph
             // advances, followed by the bitmap format/layout metadata.
-            if (handle > 0 && handle < fonts.size() && fonts[handle].header != 0)
+            if (handle > 0 && handle < fonts_.size() && fonts_[handle].header != 0)
             {
-                const auto& font = fonts[handle];
+                const auto& font = fonts_[handle];
                 int penX = x;
                 uint32_t cell = 0;
                 const uint32_t header = font.header;

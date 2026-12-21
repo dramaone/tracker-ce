@@ -26,7 +26,7 @@ void runDesktopDisplayRendererTests()
         0x02000000u, 0x26000004u, 0x04ffffffu,
         0x05000000u, // BITMAP_HANDLE 0
         0x01000000u, // BITMAP_SOURCE 0
-        0x07200000u | (1u << 9u) | 1u, // L8, stride 1, height 1
+        0x07000000u | (3u << 19u) | (1u << 9u) | 1u, // L8, stride 1, height 1
         0x08000000u | (1u << 9u) | 1u, // 1x1
         0x1f000001u, // BEGIN BITMAPS
         0x80000000u, // VERTEX2II at 0,0 handle 0 cell 0

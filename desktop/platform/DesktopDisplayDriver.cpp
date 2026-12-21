@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string>
 
 namespace
 {
@@ -260,9 +261,10 @@ void DesktopDisplayDriver::executeCommandStream()
         {
             const int x = static_cast<int16_t>(readWord(commandWords_, i + 1u) & 0xffffu);
             const int y = static_cast<int16_t>(readWord(commandWords_, i + 2u) & 0xffffu);
-            const uint32_t options = readWord(commandWords_, i + 3u);
+            const uint32_t handle = readWord(commandWords_, i + 3u);
+            const uint32_t options = readWord(commandWords_, i + 4u);
             (void)options; // Alignment/formatting flags are handled in a later pass.
-            i = std::min(commandWords_.size(), i + 4u);
+            i = std::min(commandWords_.size(), i + 5u);
             std::string text;
             bool terminated = false;
             while (i < commandWords_.size() && !terminated)
@@ -279,10 +281,7 @@ void DesktopDisplayDriver::executeCommandStream()
             // CMD_TEXT uses the currently selected bitmap handle. FT81x SETFONT2
             // points at a 148-byte font header: the first 128 bytes are glyph
             // advances, followed by the bitmap format/layout metadata.
-            uint32_t handle = 0;
-            for (uint32_t h = 1; h < fonts.size(); ++h)
-                if (fonts[h].header != 0) handle = h;
-            if (handle != 0)
+            if (handle > 0 && handle < fonts.size() && fonts[handle].header != 0)
             {
                 const auto& font = fonts[handle];
                 int penX = x;

@@ -220,6 +220,17 @@ void DesktopDisplayDriver::executeCommandStream()
                     bytes, std::min(ramG_.size() - destination, ramG_.size() - source));
                 std::memmove(ramG_.data() + destination, ramG_.data() + source, count);
             }
+            else if (source == kRamDlAddress && destination < ramG_.size())
+            {
+                // The firmware stages multi-part controls in RAM_DL, then
+                // copies each stage into its reserved RAM_G slot before the
+                // final display list appends those saved fragments.
+                const size_t available = displayList_.size() * sizeof(uint32_t);
+                const size_t count = std::min<size_t>(
+                    bytes, std::min(ramG_.size() - destination, available));
+                if (count != 0)
+                    std::memcpy(ramG_.data() + destination, displayList_.data(), count);
+            }
             else if (destination == kRamDlAddress && source == kRamDlAddress)
             {
                 // A no-op self-copy is used by the firmware's display-list cache.

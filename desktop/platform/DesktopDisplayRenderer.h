@@ -14,7 +14,8 @@ public:
     DesktopDisplayRenderer();
 
     // Returns an opaque ARGB framebuffer (800 x 480 pixels).
-    const std::vector<uint32_t>& render(const std::vector<uint32_t>& displayList);
+    const std::vector<uint32_t>& render(const std::vector<uint32_t>& displayList,
+                                       const std::vector<uint8_t>& ramG);
     const std::vector<uint32_t>& pixels() const noexcept { return pixels_; }
 
 private:

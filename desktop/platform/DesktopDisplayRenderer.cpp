@@ -54,6 +54,20 @@ const std::vector<uint32_t>& DesktopDisplayRenderer::render(const std::vector<ui
     struct Bitmap { uint32_t source=0; uint16_t stride=0, layoutHeight=0, width=0, height=0; uint8_t format=0; };
     std::array<Bitmap, 32> bitmaps{};
     uint8_t activeHandle=0, activeCell=0;
+    auto putPixel = [&](int x, int y)
+    {
+        if (x < clipLeft || x >= clipRight || y < clipTop || y >= clipBottom ||
+            x < 0 || x >= kWidth || y < 0 || y >= kHeight)
+            return;
+        uint32_t& dst = pixels_[static_cast<size_t>(y) * kWidth + x];
+        if (alpha == 255) { dst = color | 0xff000000u; return; }
+        const unsigned a = alpha, inv = 255u - a;
+        const unsigned sr = (color >> 16u) & 255u, sg = (color >> 8u) & 255u, sb = color & 255u;
+        const unsigned dr = (dst >> 16u) & 255u, dg = (dst >> 8u) & 255u, db = dst & 255u;
+        dst = 0xff000000u | (((sr*a + dr*inv)/255u) << 16u) |
+              (((sg*a + dg*inv)/255u) << 8u) | ((sb*a + db*inv)/255u);
+    };
+
     auto drawBitmap = [&](int x, int y, uint8_t handle, uint8_t cell)
     {
         if (handle >= bitmaps.size()) return;
@@ -79,19 +93,6 @@ const std::vector<uint32_t>& DesktopDisplayRenderer::render(const std::vector<ui
         }
     };
 
-    auto putPixel = [&](int x, int y)
-    {
-        if (x < clipLeft || x >= clipRight || y < clipTop || y >= clipBottom ||
-            x < 0 || x >= kWidth || y < 0 || y >= kHeight)
-            return;
-        uint32_t& dst = pixels_[static_cast<size_t>(y) * kWidth + x];
-        if (alpha == 255) { dst = color | 0xff000000u; return; }
-        const unsigned a = alpha, inv = 255u - a;
-        const unsigned sr = (color >> 16u) & 255u, sg = (color >> 8u) & 255u, sb = color & 255u;
-        const unsigned dr = (dst >> 16u) & 255u, dg = (dst >> 8u) & 255u, db = dst & 255u;
-        dst = 0xff000000u | (((sr*a + dr*inv)/255u) << 16u) |
-              (((sg*a + dg*inv)/255u) << 8u) | ((sb*a + db*inv)/255u);
-    };
     auto drawRect = [&](Point a, Point b)
     {
         int x0 = static_cast<int>(std::floor(std::min(a.x,b.x)));

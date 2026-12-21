@@ -8,6 +8,7 @@ add_library(drama1_audio_bridge
     platform/DesktopFileSystem.cpp
     platform/DesktopPlatform.cpp
     platform/DesktopDisplayDriver.cpp
+    platform/DesktopDisplayRenderer.cpp
 )
 target_include_directories(drama1_audio_bridge PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/audio
@@ -141,7 +142,7 @@ if(DRAMA1_BUILD_BRIDGE_TESTS)
     add_executable(drama1_audio_bridge_tests
         audio/tests/FixedBlockAudioBridgeTests.cpp audio/tests/TrackerAudioCallbackTests.cpp
         platform/tests/DesktopFileSystemTests.cpp platform/tests/DesktopPlatformTests.cpp
-        platform/tests/DesktopDisplayDriverTests.cpp)
+        platform/tests/DesktopDisplayDriverTests.cpp platform/tests/DesktopDisplayRendererTests.cpp)
     target_link_libraries(drama1_audio_bridge_tests PRIVATE drama1_audio_bridge)
     add_test(NAME drama1_audio_bridge_tests COMMAND drama1_audio_bridge_tests)
     add_executable(drama1_core_smoke_test tests/TrackerCoreSmokeTest.cpp)

@@ -67,7 +67,7 @@ struct TrackerRuntime
                     const auto& src = source->track[track].step[step];
                     auto& dst = patternModel.track[track].row[row];
                     if (src.note >= 0 && src.note < 128)
-                        std::snprintf(dst.note, sizeof(dst.note), "%s%u",
+                        std::snprintf(dst.note, sizeof(dst.note), "%s%d",
                                       noteNames[src.note % 12], static_cast<int>(src.note / 12));
                     else
                         std::snprintf(dst.note, sizeof(dst.note), "---");

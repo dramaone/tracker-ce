@@ -50,6 +50,10 @@ void runDesktopDisplayDriverTests()
     DesktopDisplayDriver textDriver;
     std::vector<uint8_t> fontData(149u, 0u);
     fontData[65] = 1u;       // 'A' advance width
+    fontData[128] = 2u;      // L4 glyph format
+    fontData[132] = 1u;      // one byte per glyph row
+    fontData[136] = 1u;      // glyph bitmap width
+    fontData[140] = 1u;      // glyph bitmap height
     fontData[148] = 0xf0u;   // one opaque L4 glyph pixel
     textDriver.writeFontRAMG(fontData.data(), static_cast<uint32_t>(fontData.size()), 0u);
     textDriver.beginCoProList();

@@ -287,6 +287,22 @@ void DesktopDisplayDriver::executeCommandStream()
                 int penX = x;
                 uint32_t cell = 0;
                 const uint32_t header = font.header;
+                // SETFONT2's bitmap configuration is persistent in the FT81x
+                // coprocessor. Re-emit it into each desktop display list so the
+                // software rasteriser sees the same glyph atlas state.
+                if (header + 140u < ramG_.size())
+                {
+                    const uint32_t format = ramG_[header + 128u];
+                    const uint32_t stride = ramG_[header + 132u];
+                    const uint32_t glyphWidth = ramG_[header + 136u];
+                    const uint32_t glyphHeight = ramG_[header + 140u];
+                    appendDisplayListWord(0x05000000u | handle);
+                    appendDisplayListWord(0x01000000u | (header + 148u));
+                    appendDisplayListWord(0x07000000u | ((format & 31u) << 19u) |
+                                          ((stride & 1023u) << 9u) | (glyphHeight & 511u));
+                    appendDisplayListWord(0x08000000u | ((glyphWidth & 511u) << 9u) |
+                                          (glyphHeight & 511u));
+                }
                 for (unsigned ch = 0; ch < 128u && ch < font.firstChar; ++ch)
                     if (header + ch < ramG_.size() && ramG_[header + ch] != 0) ++cell;
 

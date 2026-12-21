@@ -101,6 +101,7 @@ struct TrackerRuntime
         display.setControlShow(patternControl);
         display.refreshControl(patternControl);
         display.synchronizeRefresh();
+        display.processDisplayUpdateImmediate();
     }
 
     void paintFirmwareDisplay(juce::Graphics& g, juce::Rectangle<float> bounds)

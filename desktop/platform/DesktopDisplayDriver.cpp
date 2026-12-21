@@ -183,10 +183,11 @@ void DesktopDisplayDriver::appendDisplayListWord(uint32_t word)
 
 void DesktopDisplayDriver::executeCommandStream()
 {
-    // FT81x coprocessor commands are interleaved with display-list words.
-    // This first transport layer records native display-list words and handles
-    // memory/list commands. Widget/font commands are retained for the renderer
-    // layer rather than guessed at here.
+    // Emulate the FT81x font/text coprocessor commands by expanding text into
+    // native BITMAPS primitives. The original firmware still supplies the
+    // compressed fonts, glyph metrics and bitmap data in RAM_G.
+    struct FontInfo { uint32_t header = 0; uint8_t firstChar = 0; };
+    std::array<FontInfo, 32> fonts{};
     size_t i = 0;
     while (i < commandWords_.size())
     {
@@ -246,23 +247,67 @@ void DesktopDisplayDriver::executeCommandStream()
         }
         if (word == kCmdSetFont2)
         {
+            const uint32_t handle = readWord(commandWords_, i + 1u);
+            if (handle < fonts.size())
+            {
+                fonts[handle].header = readWord(commandWords_, i + 2u);
+                fonts[handle].firstChar = static_cast<uint8_t>(readWord(commandWords_, i + 3u));
+            }
             i = std::min(commandWords_.size(), i + 4u);
             continue;
         }
         if (word == kCmdText)
         {
-            i = std::min(commandWords_.size(), i + 3u);
+            const int x = static_cast<int16_t>(readWord(commandWords_, i + 1u) & 0xffffu);
+            const int y = static_cast<int16_t>(readWord(commandWords_, i + 2u) & 0xffffu);
+            const uint32_t options = readWord(commandWords_, i + 3u);
+            (void)options; // Alignment/formatting flags are handled in a later pass.
+            i = std::min(commandWords_.size(), i + 4u);
+            std::string text;
             bool terminated = false;
             while (i < commandWords_.size() && !terminated)
             {
                 const uint32_t packed = commandWords_[i++];
                 for (unsigned byte = 0; byte < 4u; ++byte)
                 {
-                    if (((packed >> (byte * 8u)) & 0xffu) == 0u)
+                    const char ch = static_cast<char>((packed >> (byte * 8u)) & 0xffu);
+                    if (ch == 0) { terminated = true; break; }
+                    text.push_back(ch);
+                }
+            }
+
+            // CMD_TEXT uses the currently selected bitmap handle. FT81x SETFONT2
+            // points at a 148-byte font header: the first 128 bytes are glyph
+            // advances, followed by the bitmap format/layout metadata.
+            uint32_t handle = 0;
+            for (uint32_t h = 1; h < fonts.size(); ++h)
+                if (fonts[h].header != 0) handle = h;
+            if (handle != 0)
+            {
+                const auto& font = fonts[handle];
+                int penX = x;
+                uint32_t cell = 0;
+                const uint32_t header = font.header;
+                for (unsigned ch = 0; ch < 128u && ch < font.firstChar; ++ch)
+                    if (header + ch < ramG_.size() && ramG_[header + ch] != 0) ++cell;
+
+                for (unsigned char ch : text)
+                {
+                    if (ch >= 128u) continue;
+                    const uint8_t advance = header + ch < ramG_.size() ? ramG_[header + ch] : 0;
+                    if (ch >= font.firstChar && advance != 0)
                     {
-                        terminated = true;
-                        break;
+                        appendDisplayListWord(0x05000000u | handle); // BITMAP_HANDLE
+                        appendDisplayListWord(0x06000000u | (cell & 0x7fu)); // CELL
+                        appendDisplayListWord(0x1f000001u); // BEGIN(BITMAPS)
+                        const uint32_t vx = static_cast<uint32_t>(std::clamp(penX, 0, 511));
+                        const uint32_t vy = static_cast<uint32_t>(std::clamp(y, 0, 511));
+                        appendDisplayListWord(0x80000000u | (vx << 21u) | (vy << 12u) |
+                                              (handle << 7u) | (cell & 0x7fu));
+                        appendDisplayListWord(0x21000000u); // END
                     }
+                    if (ch >= font.firstChar && advance != 0) ++cell;
+                    penX += advance;
                 }
             }
             continue;

@@ -46,6 +46,34 @@ void runDesktopDisplayDriverTests()
     assert(driver.frameSerial() == 1u);
     assert(driver.isCoProEmpty() != 0u);
 
+    // Firmware display controls stage each refresh step in RAM_DL, copy it to
+    // RAM_G, then append those fragments into the final frame.
+    DesktopDisplayDriver stagedDriver;
+    stagedDriver.beginCoProList();
+    stagedDriver.WriteData32(0xffffff00u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.WriteData32(0x02010203u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.WriteData32(0u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.endCoProList();
+    stagedDriver.beginCoProList();
+    stagedDriver.WriteData32(0xffffff1du); stagedDriver.IncCMDOffset(4); // CMD_MEMCPY
+    stagedDriver.WriteData32(64u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.WriteData32(0x300000u); stagedDriver.IncCMDOffset(4); // RAM_DL
+    stagedDriver.WriteData32(8u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.endCoProList();
+    const auto stagedBytes = stagedDriver.copyRamG(64u, 8u);
+    assert(stagedBytes.size() == 8u);
+    uint32_t stagedWord = 0;
+    std::memcpy(&stagedWord, stagedBytes.data(), sizeof(stagedWord));
+    assert(stagedWord == 0x02010203u);
+    stagedDriver.beginCoProList();
+    stagedDriver.WriteData32(0xffffff00u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.WriteData32(0xffffff3eu); stagedDriver.IncCMDOffset(4); // CMD_APPEND
+    stagedDriver.WriteData32(64u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.WriteData32(8u); stagedDriver.IncCMDOffset(4);
+    stagedDriver.endCoProList();
+    const auto appended = stagedDriver.copyDisplayList();
+    assert(appended.size() == 2u && appended[0] == 0x02010203u && appended[1] == 0u);
+
     // The firmware's CMD_TEXT path must expand using its own RAM_G font data.
     DesktopDisplayDriver textDriver;
     std::vector<uint8_t> fontData(149u, 0u);

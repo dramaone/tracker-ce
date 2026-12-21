@@ -17,7 +17,8 @@ void runDesktopDisplayRendererTests()
         0x21000000u, // END
         0u
     };
-    const std::vector<uint8_t> ramG = { 0x7fu, 0x00u, 0x00u, 0x7fu };\n    const auto& pixels = renderer.render(list, ramG);
+    const std::vector<uint8_t> ramG = { 0x7fu, 0x00u, 0x00u, 0x7fu };
+    const auto& pixels = renderer.render(list, ramG);
     assert(pixels.size() == static_cast<size_t>(DesktopDisplayRenderer::kWidth * DesktopDisplayRenderer::kHeight));
     assert(pixels[2 * DesktopDisplayRenderer::kWidth + 2] == 0xffff0000u);
     assert(pixels[10 * DesktopDisplayRenderer::kWidth + 10] == 0xff000000u);

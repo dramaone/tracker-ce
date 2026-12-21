@@ -4,11 +4,14 @@
 #include "TrackerImpl.h"
 #include "TrackerAudioCallback.h"
 #include "mtSequencer.h"
+#include "display.h"
+#include "DesktopDisplayRenderer.h"
 
 extern Sequencer sequencer;
 
 #include <filesystem>
 #include <array>
+#include <cstring>
 
 namespace
 {
@@ -24,10 +27,34 @@ struct TrackerRuntime
         tracker = TrackerImpl::getInstance();
         tracker->initDesktop(platform.get());
         tracker->update();
+        // Initialise the original firmware display stack against the desktop
+        // FT81x backend. This loads the bundled fonts/bitmaps and emits the
+        // firmware's own startup display list.
+        display.begin(platform->getDisplayDriver(), platform->getTimer());
+    }
+
+    void paintFirmwareDisplay(juce::Graphics& g, juce::Rectangle<float> bounds)
+    {
+        if (!platform)
+            return;
+        const auto list = platform->displayDriver().copyDisplayList();
+        const auto ramG = platform->displayDriver().copyRamG(0u,
+            static_cast<uint32_t>(DesktopDisplayDriver::kRamGSize));
+        const auto& pixels = displayRenderer.render(list, ramG);
+        juce::Image frame(juce::Image::ARGB, DesktopDisplayRenderer::kWidth,
+                          DesktopDisplayRenderer::kHeight, true);
+        juce::Image::BitmapData bitmap(frame, juce::Image::BitmapData::writeOnly);
+        for (int y = 0; y < static_cast<int>(DesktopDisplayRenderer::kHeight); ++y)
+            std::memcpy(bitmap.data + y * bitmap.lineStride,
+                        pixels.data() + static_cast<size_t>(y) * DesktopDisplayRenderer::kWidth,
+                        DesktopDisplayRenderer::kWidth * sizeof(uint32_t));
+        g.fillAll(juce::Colours::black);
+        g.drawImage(frame, bounds);
     }
 
     std::unique_ptr<DesktopPlatform> platform;
     TrackerImpl* tracker = nullptr;
+    DesktopDisplayRenderer displayRenderer;
 };
 
 TrackerRuntime& getRuntime()
@@ -122,15 +149,15 @@ public:
     explicit DRAMA1Editor(DRAMA1AudioProcessor& processor)
         : juce::AudioProcessorEditor(processor), processor_(processor)
     {
-        setSize(1000, 650);
-        setWantsKeyboardFocus(true);
-        addKeyListener(this);
+        setSize(800, 480);
         setResizable(true, true);
-        setResizeLimits(820, 540, 1600, 1000);
+        setResizeLimits(640, 384, 1600, 960);
     }
 
     void paint(juce::Graphics& g) override
     {
+        getRuntime().paintFirmwareDisplay(g, getLocalBounds().toFloat());
+        return;
         const auto bounds = getLocalBounds().toFloat();
         g.fillAll(juce::Colour(0xff20292d));
         g.setColour(juce::Colour(0xff29363b));

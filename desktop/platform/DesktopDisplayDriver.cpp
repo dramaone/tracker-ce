@@ -187,8 +187,6 @@ void DesktopDisplayDriver::executeCommandStream()
     // Emulate the FT81x font/text coprocessor commands by expanding text into
     // native BITMAPS primitives. The original firmware still supplies the
     // compressed fonts, glyph metrics and bitmap data in RAM_G.
-    struct FontInfo { uint32_t header = 0; uint8_t firstChar = 0; };
-    std::array<FontInfo, 32> fonts{};
     size_t i = 0;
     while (i < commandWords_.size())
     {
@@ -249,9 +247,9 @@ void DesktopDisplayDriver::executeCommandStream()
         if (word == kCmdSetFont2)
         {
             const uint32_t handle = readWord(commandWords_, i + 1u);
-            if (handle < fonts.size())
+            if (handle < fonts_.size())
             {
-                fonts[handle].header = readWord(commandWords_, i + 2u);
+                fonts_[handle].header = readWord(commandWords_, i + 2u);
                 fonts[handle].firstChar = static_cast<uint8_t>(readWord(commandWords_, i + 3u));
             }
             i = std::min(commandWords_.size(), i + 4u);
